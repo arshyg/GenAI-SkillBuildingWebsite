@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies and tool output
+node_modules/
+coverage/
+
+# Local secrets (never commit real keys)
+.env
+.env.*
+!.env.example

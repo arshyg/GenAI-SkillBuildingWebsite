@@ -1,0 +1,22 @@
+{
+  "extends": [
+    "html-validate:recommended"
+  ],
+  "rules": {
+    "no-inline-style": "off",
+    "no-implicit-button-type": "off",
+    "prefer-native-element": "off",
+    "no-raw-characters": "off",
+    "tel-non-breaking": "off",
+    "long-title": "off",
+    "attribute-boolean-style": "off",
+    "attribute-empty-style": "off",
+    "void-style": "off",
+    "no-trailing-whitespace": "off",
+    "prefer-tbody": "off",
+    "text-content": "off",
+    "no-redundant-role": "off",
+    "unique-landmark": "off",
+    "autocomplete-password": "off"
+  }
+}
