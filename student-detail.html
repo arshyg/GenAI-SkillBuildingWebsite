@@ -100,7 +100,7 @@
   <div class="nav-logo">GenAI <span>SkillBuilding</span><span class="nav-badge">Instructor</span></div>
   <div class="nav-right">
     <a href="dashboard.html" style="padding:6px 14px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;color:#666;text-decoration:none;transition:all 0.15s;" onmouseover="this.style.borderColor='#1a55a8';this.style.color='#1a55a8'" onmouseout="this.style.borderColor='#e0e0e0';this.style.color='#666'">← Dashboard</a>
-    <button class="logout" onclick="doLogout()">Log out</button>
+    <button class="logout" onclick="logout()">Log out</button>
   </div>
 </nav>
 <div class="accent-bar"></div>
@@ -301,11 +301,8 @@
   }
 
   async function init() {
-    const { data: { session } } = await db.auth.getSession()
-    if (!session) { window.location.href = 'index.html'; return }
-
-    const { data: myProfile } = await db.from('profiles').select('role').eq('id', session.user.id).single()
-    if (!myProfile || myProfile.role !== 'instructor') { window.location.href = 'dashboard.html'; return }
+    const session = await requireInstructor()
+    if (!session) return
 
     const studentId = getStudentId()
     if (!studentId) { window.location.href = 'instructor.html'; return }
@@ -481,10 +478,6 @@
     arrow.classList.toggle('open', !isOpen)
   }
 
-  async function doLogout() {
-    await db.auth.signOut()
-    window.location.href = 'index.html'
-  }
 
   init()
 </script>

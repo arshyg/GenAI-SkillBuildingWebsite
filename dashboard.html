@@ -192,8 +192,8 @@
   }
 
   async function init() {
-    const { data: { session } } = await db.auth.getSession()
-    if (!session) { window.location.href = 'index.html'; return }
+    const session = await requireSession()
+    if (!session) return
 
     const user = session.user
     document.getElementById('user-email').textContent = user.email
@@ -271,10 +271,6 @@
     })
   }
 
-  async function logout() {
-    await db.auth.signOut()
-    window.location.href = 'index.html'
-  }
 
   init()
 </script>

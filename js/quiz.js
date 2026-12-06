@@ -1,5 +1,5 @@
 // ─── quiz.js — shared across all quiz pages ───────────────────────────────────
-// Requires: js/client.js loaded first
+// Requires: js/client.js loaded first (db, esc, requireSession, logout)
 // Requires page to define: QUIZ_ID, QUESTIONS, EXPLANATIONS
 // QUESTIONS shape: [{ q, opts: [], ans: 0-based index }]
 // EXPLANATIONS shape: ['explanation for q0', 'for q1', ...]
@@ -8,9 +8,9 @@ let currentUser = null
 const userAnswers = []
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
-async function initQuizAuth(dashboardPath = '../dashboard.html', indexPath = '../index.html') {
-  const { data: { session } } = await db.auth.getSession()
-  if (!session) { window.location.href = indexPath; return }
+async function initQuizAuth() {
+  const session = await requireSession()
+  if (!session) return
   currentUser = session.user
 
   const emailEl = document.getElementById('user-email')
@@ -127,10 +127,4 @@ async function submitQuiz() {
   const card = document.getElementById('results-card')
   card.classList.add('show')
   card.scrollIntoView({ behavior: 'smooth' })
-}
-
-// ── Logout ────────────────────────────────────────────────────────────────────
-async function doLogout() {
-  await db.auth.signOut()
-  window.location.href = '../index.html'
 }

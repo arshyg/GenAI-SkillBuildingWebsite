@@ -1,5 +1,5 @@
 // ─── prelab.js — shared across all prelab pages ──────────────────────────────
-// Requires: js/client.js loaded first
+// Requires: js/client.js loaded first (db, esc, requireSession, logout)
 // Requires page to define: PRELAB_ID, DASHBOARD_MILESTONES, MAX_SECTION
 // Requires page to have: sectionDone, unlockedUpTo, goTo(), markDone()
 
@@ -7,22 +7,22 @@ let currentUser = null
 const activityTimers = {}
 
 // ── Top nav ───────────────────────────────────────────────────────────────────
-function injectTopNav(dashboardPath = '../dashboard.html', indexPath = '../index.html') {
+function injectTopNav() {
   const bar = document.createElement('div')
   bar.style.cssText = 'position:fixed;top:0;right:0;z-index:200;display:flex;align-items:center;gap:8px;padding:10px 16px;'
   bar.innerHTML = `
     <span id="save-indicator" style="font-size:11px;color:#aaa;display:none;"></span>
     <span id="top-user-email" style="font-size:12px;color:#888;"></span>
-    <a href="${dashboardPath}" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e8f5;border-radius:8px;color:#1a55a8;text-decoration:none;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">← Dashboard</a>
-    <button onclick="doLogout()" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e0e0;border-radius:8px;color:#666;cursor:pointer;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">Log out</button>
+    <a href="${sitePath('dashboard.html')}" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e8f5;border-radius:8px;color:#1a55a8;text-decoration:none;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">← Dashboard</a>
+    <button onclick="logout()" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e0e0;border-radius:8px;color:#666;cursor:pointer;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">Log out</button>
   `
   document.body.insertBefore(bar, document.body.firstChild)
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 async function initAuth(onReady) {
-  const { data: { session } } = await db.auth.getSession()
-  if (!session) { window.location.href = '../index.html'; return }
+  const session = await requireSession()
+  if (!session) return
   currentUser = session.user
 
   const emailEl = document.getElementById('top-user-email')
@@ -145,10 +145,4 @@ async function submitPrelab() {
     return
   }
   markSubmitted()
-}
-
-// ── Logout ────────────────────────────────────────────────────────────────────
-async function doLogout() {
-  await db.auth.signOut()
-  window.location.href = '../index.html'
 }
