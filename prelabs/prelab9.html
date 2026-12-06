@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 9 — RAG Pipelines with Subagents</title>
+<link rel="stylesheet" href="../css/prelab.css">
+<link rel="stylesheet" href="../css/prelab-kit.css">
+<style>
+  :root { --accent:#0e7490; --accent-bg:#e0f4f8; --accent-border:#9ad4e2; --accent-text:#0b4f61; }
+  .term-list{display:grid;gap:8px;margin:1rem 0;}
+  .term{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:.7rem 1rem;background:var(--surface);border:.5px solid var(--border-strong);border-radius:8px;font-size:14px;color:var(--text-2);}
+  .term b{color:var(--accent-text);font-weight:600;}
+  .pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:1rem 0 .5rem;}
+  .stage{border-radius:10px;padding:.7rem .5rem;text-align:center;cursor:pointer;border:1.5px solid var(--border-strong);background:var(--surface);font-size:13px;font-weight:500;}
+  .stage small{display:block;font-weight:400;font-size:10.5px;color:var(--text-3);}
+  .stage.idx{border-color:var(--accent-border);} .stage.qry{border-color:var(--coral-border);}
+  .stage.on{box-shadow:0 0 0 3px var(--accent-border);}
+  .stage.seen{background:var(--surface-2);}
+  .ex{font-family:var(--mono);font-size:12px;background:var(--surface-2);border-radius:6px;padding:6px 10px;margin-top:8px;color:var(--text);}
+  .hit{display:grid;grid-template-columns:26px 1fr 150px;gap:10px;align-items:center;padding:8px 10px;border:.5px solid var(--border);border-radius:8px;margin-bottom:6px;background:var(--surface);font-size:13px;}
+  .hit.top{border-color:var(--accent);}
+  .hit .rank{font-weight:600;color:var(--text-3);text-align:center;}
+  .hit .src{font-weight:500;color:var(--text);font-size:12.5px;}
+  .hit .ans{font-size:10.5px;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--success-bg);color:var(--success);}
+  .hit .ctxt{color:var(--accent-text);font-style:italic;}
+  .hit .sc{font-size:11.5px;color:var(--text-3);}
+  .bar{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--accent);}
+  .crow{display:grid;grid-template-columns:190px 1fr 100px;gap:10px;align-items:center;padding:6px 0;font-size:13px;}
+  .flip-card.tall{height:210px;}
+  @media(max-width:700px){.pipe{grid-template-columns:1fr 1fr;}.hit{grid-template-columns:26px 1fr;}.crow{grid-template-columns:1fr;}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../js/client.js"></script>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="label">Week 9 · Prelab</div>
+    <h2>RAG Pipelines with Subagents</h2>
+  </div>
+  <div class="nav-section-label">What are they?</div>
+  <div class="nav-item active" data-section="0"><span class="dot"></span>Quick review</div>
+  <div class="nav-item" data-section="1"><span class="dot"></span>What a pipeline looks like</div>
+  <div class="nav-item" data-section="2"><span class="dot"></span>Single vs multi-agent RAG</div>
+  <div class="nav-section-label">Pipeline overview</div>
+  <div class="nav-item" data-section="3"><span class="dot"></span>The five steps, in code</div>
+  <div class="nav-item" data-section="4"><span class="dot"></span>Orchestrators &amp; subagents</div>
+  <div class="nav-item" data-section="5"><span class="dot"></span>Making a good pipeline</div>
+  <div class="nav-section-label">Why is this relevant?</div>
+  <div class="nav-item" data-section="6"><span class="dot"></span>Practical applications</div>
+  <div class="nav-item" data-section="7"><span class="dot"></span>Sample exercise</div>
+  <div class="nav-item" data-section="8"><span class="dot"></span>Reflection &amp; checklist</div>
+</nav>
+
+<main class="main">
+
+<!-- 0 -->
+<div class="section active" id="s0">
+  <div class="section-tag tag-blue">What are they? · 1 of 3</div>
+  <h1>Quick review: RAG and subagents</h1>
+  <p class="subtitle">Two ideas you've met before (Weeks 3 and 5), put together.</p>
+
+  <p>A model only knows what it was trained on plus what's in its prompt. Ask about your syllabus, your company's docs or this week's prices and it has to guess. <strong>Retrieval-augmented generation (RAG)</strong> fixes that: before the model answers, look up the passages that matter and put them in the prompt.</p>
+  <p>A <strong>subagent</strong> is a model call with its own fresh context, sent by another agent to do one focused job and report back. In this prelab, that job is retrieval.</p>
+
+  <h3>Running example: a lecture-transcript helper</h3>
+  <div class="term-list">
+    <div class="term"><b>Knowledge base</b><span>The documents to answer from: transcripts of all 12 lectures of an Intro to Biology course.</span></div>
+    <div class="term"><b>Chunk</b><span>One small passage, such as three minutes of Lecture 7 on chloroplasts.</span></div>
+    <div class="term"><b>Embedding</b><span>A list of numbers that stands for a chunk's meaning. Similar meanings get similar numbers.</span></div>
+    <div class="term"><b>Vector store</b><span>A searchable index of every embedding, with its text and source.</span></div>
+    <div class="term"><b>Retrieval</b><span>Finding the few chunks closest to the question and handing them to the model.</span></div>
+    <div class="term"><b>Orchestrator</b><span>The lead agent. It plans, splits the question into parts and sends subagents.</span></div>
+    <div class="term"><b>Subagent</b><span>A worker with its own context window that searches for one part and returns a short summary.</span></div>
+  </div>
+  <div class="callout callout-info"><strong>Why this matters</strong>When a RAG answer is wrong, it went wrong at one of these steps. "The model made it up" is too vague to fix. "Retrieval returned a Lecture 3 chunk instead of the Lecture 7 one" tells you where to look.</div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Match each situation to the term</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ All correct. You have the vocabulary.">
+      <div class="classify-row"><div class="classify-task">Lecture 7's transcript gets cut into 3-minute passages</div><select class="classify-select" aria-label="Term 1" data-opts="term" data-answer="chunk"></select></div>
+      <div class="classify-row"><div class="classify-task">The chloroplast passage becomes a list of 1,024 numbers</div><select class="classify-select" aria-label="Term 2" data-opts="term" data-answer="embedding"></select></div>
+      <div class="classify-row"><div class="classify-task">An index holding every vector plus its text and lecture timestamp</div><select class="classify-select" aria-label="Term 3" data-opts="term" data-answer="store"></select></div>
+      <div class="classify-row"><div class="classify-task">"What does DNA do?" pulls back the 3 closest passages</div><select class="classify-select" aria-label="Term 4" data-opts="term" data-answer="retrieval"></select></div>
+      <div class="classify-row"><div class="classify-task">A model that splits a big question into parts and hands each part off</div><select class="classify-select" aria-label="Term 5" data-opts="term" data-answer="orchestrator"></select></div>
+      <div class="classify-row"><div class="classify-task">A model with a fresh context that only searches Lectures 9–12, then reports back</div><select class="classify-select" aria-label="Term 6" data-opts="term" data-answer="subagent"></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 1 -->
+<div class="section" id="s1">
+  <div class="section-tag tag-blue">What are they? · 2 of 3</div>
+  <h1>What a RAG pipeline looks like</h1>
+  <p class="subtitle">Five steps. The first three happen once, ahead of time; the last two happen for every question.</p>
+
+  <p>Think of a library. Before anyone visits, a librarian splits books into sections, labels them and shelves them. When a visitor asks a question, the librarian finds the right shelf and hands over a few pages.</p>
+  <p><span class="pill pill-blue">Indexing: once</span> <span class="pill pill-coral">Query time: every question</span> Click each step. Open all five to finish.</p>
+  <div class="reveal-set">
+    <div class="pipe">
+      <div class="stage idx" role="button" tabindex="0" data-reveal="0">1 · Chunk<small>indexing</small></div>
+      <div class="stage idx" role="button" tabindex="0" data-reveal="1">2 · Embed<small>indexing</small></div>
+      <div class="stage idx" role="button" tabindex="0" data-reveal="2">3 · Store<small>indexing</small></div>
+      <div class="stage qry" role="button" tabindex="0" data-reveal="3">4 · Retrieve<small>query time</small></div>
+      <div class="stage qry" role="button" tabindex="0" data-reveal="4">5 · Generate<small>query time</small></div>
+    </div>
+  </div>
+  <div class="inspector" id="stage-detail">Click a step above.</div>
+  <div class="callout callout-warn"><strong>Embed the question the same way you embedded the chunks</strong>Retrieval compares the question's numbers with the chunks' numbers. A different embedding model for the question makes the comparison meaningless.</div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q1"></div>
+</div>
+
+<!-- 2 -->
+<div class="section" id="s2">
+  <div class="section-tag tag-blue">What are they? · 3 of 3</div>
+  <h1>Single-agent vs multi-agent RAG</h1>
+  <p class="subtitle">One agent can search, read and answer alone. Sometimes it's better to send a team.</p>
+
+  <div class="card-grid">
+    <div class="card-sm"><h4>Search in parallel</h4><p>Three subagents search three topics at once. Anthropic reports parallel subagents cut research time by up to 90% on complex queries.</p></div>
+    <div class="card-sm"><h4>Fresh context each</h4><p>Each subagent reads its own chunks; the lead only sees their short summaries, so its context stays clean.</p></div>
+    <div class="card-sm"><h4>Specialized sources</h4><p>One searches the docs, another the ticket history, another the web, each with only the tools it needs.</p></div>
+  </div>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm" style="border-top:3px solid var(--accent);"><h4>Single agent</h4><p><strong>How:</strong> one model with a retrieve tool searches, reads, maybe searches again, then answers. <strong>Good for:</strong> focused questions, small knowledge bases, dependent steps. <strong>Cost:</strong> lower; easier to debug.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--coral);"><h4>Orchestrator + subagents</h4><p><strong>How:</strong> a lead plans, sends subagents to retrieve in parallel, then writes from their findings. <strong>Good for:</strong> broad questions with independent parts, or more material than one context holds. <strong>Cost:</strong> many more tokens; harder to debug.</p></div>
+  </div>
+
+  <h3>What the readings found</h3>
+  <ul>
+    <li><strong>It can work much better.</strong> On Anthropic's internal research eval, a Claude Opus 4 lead with Claude Sonnet 4 subagents beat a single Opus 4 agent by 90.2%.</li>
+    <li><strong>It costs a lot more.</strong> Agents used about 4× the tokens of a chat; multi-agent systems about 15×.</li>
+    <li><strong>Tokens are a big part of why it works.</strong> On one browsing benchmark, token usage alone explained about 80% of the variance in performance. Subagents are a way to spend more tokens on a problem in parallel.</li>
+    <li><strong>Start with one agent.</strong> OpenAI's guide says to get the most out of a single agent first, and split only when instructions get too tangled or the agent keeps picking the wrong tool among many similar ones.</li>
+  </ul>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>Manager pattern ("agents as tools")</h4><p>A lead calls subagents like functions and writes the final answer; the user only talks to the lead. Most RAG research pipelines use this.</p></div>
+    <div class="card-sm"><h4>Decentralized ("handoffs")</h4><p>Agents pass control; whoever has it talks to the user. Good for triage, like routing a support chat to billing.</p></div>
+  </div>
+  <div class="callout callout-warn"><strong>Where multi-agent fits poorly</strong>Tasks where every agent needs the full context, where each step depends on the last (most coding tasks), or anything too low-value to justify the extra tokens. (Remember Cognition's warning from Week 3.)</div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Anthropic — <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>. Focus on the orchestrator-worker diagram, when multi-agent fits, and the token-cost numbers.</span></div>
+  <div class="read-check"><span>OpenAI — <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">A practical guide to building agents</a> (PDF). Read the single- vs multi-agent section and the manager vs decentralized patterns.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q2"></div>
+</div>
+
+<!-- 3 -->
+<div class="section" id="s3">
+  <div class="section-tag tag-green">Pipeline overview · 1 of 3</div>
+  <h1>The five steps, in code</h1>
+  <p class="subtitle">A whole working pipeline fits on one screen.</p>
+  <p>Simplified from the Claude Cookbook's RAG guide, which uses Voyage AI embeddings and a small in-memory store. Any embedding model and vector database follow the same shape. The Cookbook chunks docs by heading; transcripts have no headings, so we cut by time.</p>
+
+  <h3>1 · Chunk: overlapping time windows</h3>
+<pre><span class="k">def</span> <span class="n">chunk_transcript</span>(lecture, window=180, overlap=30):
+    <span class="c"># lecture["lines"] = [{"start": 754, "text": "Light hits the leaf..."}, ...]</span>
+    chunks, start = [], 0
+    last = lecture[<span class="s">"lines"</span>][-1][<span class="s">"start"</span>]
+    <span class="k">while</span> start &lt;= last:
+        text = <span class="s">" "</span>.join(l[<span class="s">"text"</span>] <span class="k">for</span> l <span class="k">in</span> lecture[<span class="s">"lines"</span>]
+                        <span class="k">if</span> start &lt;= l[<span class="s">"start"</span>] &lt; start + window)
+        <span class="k">if</span> text:
+            chunks.append({<span class="s">"title"</span>: lecture[<span class="s">"title"</span>], <span class="s">"text"</span>: text,
+                           <span class="s">"source"</span>: <span class="s">f"Lecture {lecture['num']} @ {start // 60}:{start % 60:02d}"</span>})
+        start += window - overlap   <span class="c"># overlap: ideas near a cut land in both chunks</span>
+    <span class="k">return</span> chunks
+
+chunks = [c <span class="k">for</span> lec <span class="k">in</span> lectures <span class="k">for</span> c <span class="k">in</span> chunk_transcript(lec)]</pre>
+  <h3>2 · Embed</h3>
+<pre><span class="k">import</span> voyageai
+vo = voyageai.Client()
+<span class="c"># keep the lecture title with the text so the chunk isn't stripped of context</span>
+texts = [<span class="s">f"{c['title']}\n\n{c['text']}"</span> <span class="k">for</span> c <span class="k">in</span> chunks]
+vectors = []
+<span class="k">for</span> i <span class="k">in</span> range(0, len(texts), 128):          <span class="c"># embed in batches</span>
+    vectors += vo.embed(texts[i:i+128], model=<span class="s">"voyage-2"</span>).embeddings</pre>
+  <h3>3 · Store</h3>
+<pre><span class="k">import</span> numpy <span class="k">as</span> np, pickle
+store = {<span class="s">"vectors"</span>: np.array(vectors), <span class="s">"chunks"</span>: chunks}
+pickle.dump(store, open(<span class="s">"store.pkl"</span>, <span class="s">"wb"</span>))   <span class="c"># fine for a lab; use a real vector DB in production</span></pre>
+  <h3>4 · Retrieve: embed the question, take the top k</h3>
+<pre><span class="k">def</span> <span class="n">retrieve</span>(query, k=3, threshold=0.75):
+    q = vo.embed([query], model=<span class="s">"voyage-2"</span>).embeddings[0]
+    scores = store[<span class="s">"vectors"</span>] @ q                 <span class="c"># similarity to every chunk</span>
+    best = np.argsort(scores)[::-1][:k]
+    <span class="k">return</span> [store[<span class="s">"chunks"</span>][i] <span class="k">for</span> i <span class="k">in</span> best <span class="k">if</span> scores[i] >= threshold]</pre>
+  <h3>5 · Generate: answer only from what was retrieved</h3>
+<pre><span class="k">import</span> anthropic
+client = anthropic.Anthropic()
+
+<span class="k">def</span> <span class="n">answer</span>(query):
+    hits = retrieve(query)
+    docs = <span class="s">"\n\n"</span>.join(<span class="s">f"[{c['source']}]\n{c['text']}"</span> <span class="k">for</span> c <span class="k">in</span> hits)
+    msg = client.messages.create(
+        model=<span class="s">"claude-sonnet-5-5"</span>, max_tokens=1024,
+        messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>:
+            <span class="s">f"&lt;documents&gt;{docs}&lt;/documents&gt;\n&lt;query&gt;{query}&lt;/query&gt;\n"</span>
+            <span class="s">"Answer using only the documents and cite the source. "</span>
+            <span class="s">"If they don't contain the answer, say so."</span>}],
+    )
+    <span class="k">return</span> msg.content[0].text</pre>
+
+  <h2>How you know it works</h2>
+  <p>Measure retrieval and the final answer <strong>separately</strong> (Week 4). If the answer is wrong but the right chunk was retrieved, fix the prompt. If the right chunk never showed up, fix retrieval.</p>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>Recall</h4><p>Of the chunks that hold the answer, how many did retrieval bring back?</p></div>
+    <div class="card-sm"><h4>Precision</h4><p>Of the chunks retrieval brought back, how many were useful?</p></div>
+    <div class="card-sm"><h4>MRR</h4><p>Mean reciprocal rank: how high the first right chunk lands. First = 1, second = ½, third = ⅓.</p></div>
+    <div class="card-sm"><h4>End-to-end accuracy</h4><p>Share of final answers an LLM judge marks correct against a reference.</p></div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q3"></div>
+</div>
+
+<!-- 4 -->
+<div class="section" id="s4">
+  <div class="section-tag tag-green">Pipeline overview · 2 of 3</div>
+  <h1>Orchestrators &amp; subagents</h1>
+  <p class="subtitle">The lead does the thinking. The subagents do the searching.</p>
+
+  <p>Take a broad question: "How do cells get and use energy, across the whole course?" The answer is spread over many lectures, so one search won't cover it. The lead splits the course into independent parts and sends a subagent after each.</p>
+  <div class="card" style="text-align:center;font-size:13.5px;">
+    <strong>Lead agent</strong> · plans 3 briefs · waits · writes the answer with lecture timestamps<br>
+    <span style="color:var(--text-3);">↓ sends briefs in parallel ↓</span>
+    <div class="card-grid" style="margin:.5rem 0;">
+      <div class="card-sm"><h4>Subagent 1: Lectures 1–4</h4><p>Cells, mitochondria · own context</p></div>
+      <div class="card-sm"><h4>Subagent 2: Lectures 5–8</h4><p>Photosynthesis, respiration · own context</p></div>
+      <div class="card-sm"><h4>Subagent 3: Lectures 9–12</h4><p>Genetics, ecosystems · own context</p></div>
+    </div>
+    <span style="color:var(--text-3);">↑ each returns a short summary with sources ↑</span>
+  </div>
+
+  <h3>Option A: subagents as plain functions</h3>
+  <p>The lead plans in one call, subagents run at the same time with <code>asyncio.gather</code>, and the lead writes the answer. This reuses <code>retrieve()</code>.</p>
+<pre><span class="k">import</span> asyncio, json, anthropic
+client = anthropic.AsyncAnthropic()
+
+<span class="k">async def</span> <span class="n">ask</span>(model, prompt, max_tokens=1000):
+    msg = <span class="k">await</span> client.messages.create(model=model, max_tokens=max_tokens,
+                                     messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: prompt}])
+    <span class="k">return</span> msg.content[0].text
+
+<span class="k">async def</span> <span class="n">subagent</span>(brief):
+    <span class="c"># retrieve() is blocking, so run it in a thread; otherwise subagents wait on each other</span>
+    hits = <span class="k">await</span> asyncio.to_thread(retrieve, brief[<span class="s">"query"</span>], 5)
+    docs = <span class="s">"\n\n"</span>.join(<span class="s">f"[{c['source']}] {c['text']}"</span> <span class="k">for</span> c <span class="k">in</span> hits)
+    <span class="k">return await</span> ask(<span class="s">"claude-haiku-5-5"</span>,
+        <span class="s">f"Objective: {brief['objective']}\n&lt;documents&gt;{docs}&lt;/documents&gt;\n"</span>
+        <span class="s">"Return 3-5 bullet findings, each with its [source]. Say if nothing fits."</span>)
+
+<span class="k">async def</span> <span class="n">lead_agent</span>(question):
+    plan = <span class="k">await</span> ask(<span class="s">"claude-opus-5-5"</span>,
+        <span class="s">"Split this question into 2-4 independent research briefs. Reply with only "</span>
+        <span class="s">f'a JSON list of {{"objective": ..., "query": ...}}.\nQuestion: {question}'</span>)
+    briefs = json.loads(plan)
+    findings = <span class="k">await</span> asyncio.gather(*(subagent(b) <span class="k">for</span> b <span class="k">in</span> briefs))   <span class="c"># fan out</span>
+    <span class="k">return await</span> ask(<span class="s">"claude-opus-5-5"</span>,
+        <span class="s">f"Question: {question}\nFindings:\n"</span> + <span class="s">"\n---\n"</span>.join(findings) +
+        <span class="s">"\nWrite the answer. Cite sources. Note any gaps."</span>, max_tokens=2000)</pre>
+
+  <h3>Option B: retrieval as a tool the lead can call</h3>
+  <p>Instead of hard-coding the plan, give the lead a tool and let it decide when and how often to search (OpenAI's "manager pattern"). The description is the only thing telling the model when to use it.</p>
+<pre>research_tool = {
+    <span class="s">"name"</span>: <span class="s">"research_subagent"</span>,
+    <span class="s">"description"</span>: (<span class="s">"Send a subagent to search the course's lecture transcripts on ONE "</span>
+                    <span class="s">"focused topic or range of lectures. Returns 3-5 findings, each with "</span>
+                    <span class="s">"lecture and timestamp. Call several in parallel for independent parts."</span>),
+    <span class="s">"input_schema"</span>: {
+        <span class="s">"type"</span>: <span class="s">"object"</span>,
+        <span class="s">"properties"</span>: {
+            <span class="s">"objective"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"What to find out, and what to skip"</span>},
+            <span class="s">"query"</span>: {<span class="s">"type"</span>: <span class="s">"string"</span>, <span class="s">"description"</span>: <span class="s">"Search terms for the knowledge base"</span>},
+        },
+        <span class="s">"required"</span>: [<span class="s">"objective"</span>, <span class="s">"query"</span>],
+    },
+}
+<span class="c"># Pass tools=[research_tool] to the lead's messages.create call. When it returns tool_use</span>
+<span class="c"># blocks, run subagent() for each (in parallel) and send back tool_result blocks.</span></pre>
+
+  <h3>Which brief would you give a subagent? Click both.</h3>
+  <p>Anthropic found short, vague briefs made subagents duplicate each other's work or miss the point.</p>
+  <div class="flip-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="flip-card tall" data-required><div class="flip-inner"><div class="flip-front"><h4>Vague brief</h4><p style="font-size:13px;margin:0;">"Look into energy."</p><span class="hint">Click to evaluate</span></div><div class="flip-back flip-back-amber"><p>❌ No objective, no format, no limits. It might return 30 passages, repeat other subagents' lectures, or cover only photosynthesis. Nothing says when it's done.</p></div></div></div>
+    <div class="flip-card tall" data-required><div class="flip-inner"><div class="flip-front"><h4>Clear brief</h4><p style="font-size:12.5px;margin:0;">"Find every explanation of how cells get or use energy in Lectures 5–8. Return each with lecture number, timestamp and a one-line quote. Search only those transcripts. Skip Lectures 1–4 and 9–12; other subagents cover those."</p></div><div class="flip-back flip-back-green"><p>✓ It has the four things every brief needs: an <strong>objective</strong>, an <strong>output format</strong>, which <strong>tools or sources</strong> to use, and clear <strong>boundaries</strong>.</p></div></div></div>
+  </div>
+  <div class="callout callout-tip"><strong>Scale the team to the question</strong>Anthropic's lead agent follows a rule of thumb: a simple fact-finding question gets one agent and a few searches, a comparison gets 2–4 subagents, and only truly complex research gets more.</div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q4"></div>
+</div>
+
+<!-- 5 -->
+<div class="section" id="s5">
+  <div class="section-tag tag-green">Pipeline overview · 3 of 3</div>
+  <h1>How to make a good RAG pipeline</h1>
+  <p class="subtitle">Most RAG failures are retrieval failures. Three fixes do most of the work: give chunks context, search two ways, and rerank.</p>
+
+  <div class="callout callout-info"><strong>First, ask whether you need RAG at all</strong>If the whole knowledge base is under about 200,000 tokens (roughly 500 pages), Anthropic suggests putting all of it in the prompt instead, with prompt caching to keep it cheap. No chunks, no retrieval to get wrong.</div>
+
+  <h3>1. Give each chunk its context</h3>
+  <p>A chunk cut out of a document loses its surroundings. "So this is where the cell gets its energy, right?" could come from the mitochondria lecture or the photosynthesis one. <strong>Contextual Retrieval</strong> asks a model to write a short note (usually 50–100 tokens) placing each chunk in its document, and prepends it before embedding and indexing.</p>
+<pre>CONTEXT_PROMPT = <span class="s">"""&lt;document&gt;{doc}&lt;/document&gt;
+Here is a chunk from that document:
+&lt;chunk&gt;{chunk}&lt;/chunk&gt;
+Write a short context that places this chunk within the document, to improve
+search retrieval of the chunk. Answer with only the context."""</span>
+
+<span class="c"># ask_claude(prompt) = any small helper that calls Claude and returns the text.</span>
+<span class="c"># Use prompt caching on the document part: it repeats for every chunk.</span>
+<span class="k">for</span> c <span class="k">in</span> chunks:
+    note = ask_claude(CONTEXT_PROMPT.format(doc=full_text[c[<span class="s">"source"</span>]], chunk=c[<span class="s">"text"</span>]))
+    c[<span class="s">"text"</span>] = note + <span class="s">"\n\n"</span> + c[<span class="s">"text"</span>]   <span class="c"># then embed + index as before</span></pre>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Try it: watch context change the ranking</h3><span class="status-pill">To do</span></div>
+    <p>Scoring here is a simple keyword-overlap count (a stand-in for BM25), so you can see exactly why each chunk ranks where it does. Turn on context until the right chunk comes first.</p>
+    <label class="field-label" for="demo-q">Search question</label>
+    <input class="text-input" type="text" id="demo-q" value="In lecture 7, where does the cell get its energy?">
+    <label class="multi-option" style="margin-top:.75rem;"><input type="checkbox" id="demo-ctx"> Add chunk context</label>
+    <div id="demo-out"></div>
+    <span data-req="demo"></span>
+  </div>
+
+  <h3>2. Hybrid search: meaning plus exact words</h3>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>Embeddings (semantic)</h4><p>Match meaning: "how plants make food" finds "photosynthesis". Miss exact terms like a gene name or "ATP synthase".</p></div>
+    <div class="card-sm"><h4>BM25 (keyword)</h4><p>Match exact words, weighted by rarity: "ATP synthase" finds "ATP synthase". Miss synonyms.</p></div>
+  </div>
+  <p>Run both and merge the two ranked lists. Anthropic calls it <strong>Contextual BM25</strong> when the keyword index also uses the context-added chunks.</p>
+
+  <h3>3. Rerank before you generate</h3>
+  <p>Retrieve a wide set of candidates cheaply, then have a reranking model score each against the question and keep the best. Anthropic found passing the top 20 chunks to the model beat passing 5 or 10.</p>
+
+  <h3>What each fix bought in Anthropic's tests</h3>
+  <p style="font-size:13.5px;">Share of questions where the right chunk was missing from the top 20 results (lower is better).</p>
+  <div class="card" id="cr-bars"></div>
+
+  <h3>The Cookbook's results, basic vs improved</h3>
+  <p style="font-size:13.5px;">The improved run added summary indexing and reranking. Recorded with older models, so your numbers will differ.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Metric</th><th>Basic</th><th>Improved</th></tr></thead>
+    <tbody>
+      <tr><td>Average precision</td><td>0.43</td><td>0.44</td></tr>
+      <tr><td>Average recall</td><td>0.66</td><td>0.69</td></tr>
+      <tr><td>Average MRR</td><td>0.74</td><td>0.87</td></tr>
+      <tr><td>End-to-end accuracy</td><td>71%</td><td>81%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout callout-tip"><strong>Notice where the gain came from</strong>Recall barely moved, but MRR jumped. The right chunks were mostly found already; reranking moved them to the top, and the answers improved.</div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Claude Cookbook — <a href="https://platform.claude.com/cookbook/capabilities-retrieval-augmented-generation-guide">Retrieval augmented generation guide</a>. Focus on the Level 1 pipeline, how retrieval and end-to-end are evaluated separately, and what summary indexing and reranking add.</span></div>
+  <div class="read-check"><span>Anthropic — <a href="https://www.anthropic.com/engineering/contextual-retrieval">Introducing Contextual Retrieval</a>. Focus on the chunk-context prompt, contextual embeddings vs contextual BM25, and the reranking results.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q5"></div>
+</div>
+
+<!-- 6 -->
+<div class="section" id="s6">
+  <div class="section-tag tag-amber">Why is this relevant? · 1 of 3</div>
+  <h1>Practical applications</h1>
+  <p class="subtitle">RAG is how most real assistants answer from information the model wasn't trained on. Subagents show up when the question gets broad.</p>
+
+  <div class="card-grid">
+    <div class="card-sm"><h4>Course or docs helper</h4><p>Answers from a syllabus, notes or product docs, linking the exact section. One agent is usually enough.</p></div>
+    <div class="card-sm"><h4>Customer support</h4><p>Searches help articles, past tickets and order data; a subagent per source keeps each search focused.</p></div>
+    <div class="card-sm"><h4>Research assistant</h4><p>Splits a broad question and sends subagents to read widely in parallel, like Claude's Research feature.</p></div>
+    <div class="card-sm"><h4>Policy &amp; contract search</h4><p>Finds the exact clause. Keyword search matters as much as meaning.</p></div>
+    <div class="card-sm"><h4>Codebase Q&amp;A</h4><p>Retrieves files and functions; function names make hybrid search important.</p></div>
+    <div class="card-sm"><h4>Meeting notes search</h4><p>"What did we decide about X?" across months of transcripts, with a timestamp to jump to.</p></div>
+  </div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>One agent or a team?</h3><span class="status-pill">To do</span></div>
+    <p>Some are tricky. You'll get a hint if you miss.</p>
+    <div class="select-set" data-success="✓ The pattern: skip RAG when it all fits in the prompt, use one agent for focused or step-by-step work, and send a team when the question splits into independent parts.">
+      <div class="classify-row"><div class="classify-task">Answer HR questions from a 40-page employee handbook</div><select class="classify-select" aria-label="Setup 1" data-opts="setup" data-answer="none" data-hint="40 pages is far under ~200k tokens. Put the whole handbook in the prompt with caching and skip retrieval."></select></div>
+      <div class="classify-row"><div class="classify-task">Look up one product's warranty length in a 3,000-page manual library</div><select class="classify-select" aria-label="Setup 2" data-opts="setup" data-answer="single" data-hint="Too big for one prompt, but a single focused lookup. One agent with a retrieve tool is enough."></select></div>
+      <div class="classify-row"><div class="classify-task">Compare what 15 universities' websites say about AI use in coursework</div><select class="classify-select" aria-label="Setup 3" data-opts="setup" data-answer="multi" data-hint="Broad, and each university is independent. That's where parallel subagents pay off."></select></div>
+      <div class="classify-row"><div class="classify-task">Debug a function where each fix depends on the result of the last test</div><select class="classify-select" aria-label="Setup 4" data-opts="setup" data-answer="single" data-hint="Every step depends on the one before, so nothing can run in parallel."></select></div>
+      <div class="classify-row"><div class="classify-task">For one support case, search docs, past tickets and the status page at once</div><select class="classify-select" aria-label="Setup 5" data-opts="setup" data-answer="multi" data-hint="Three independent sources searched at the same time, each with its own tools."></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 7 -->
+<div class="section" id="s7">
+  <div class="section-tag tag-amber">Why is this relevant? · 2 of 3</div>
+  <h1>Sample exercise: build it, then split it</h1>
+  <p class="subtitle">A basic single-agent pipeline, then the same pipeline with retrieval split across subagents, then compare.</p>
+
+  <div class="callout callout-info"><strong>What to use as your knowledge base</strong>Something small and real: 10–30 documents is plenty. Lecture transcripts, your own notes, or the docs for a skill you built all work. A set this small may fit in one prompt, so try that too as a baseline: it tells you whether RAG is earning its keep.</div>
+  <h3>Part A · Basic pipeline (single agent)</h3>
+  <ol>
+    <li>Chunk your documents (by heading, or by time window for transcripts). Keep the source with every chunk.</li>
+    <li>Embed and save them in a simple store (the "five steps" code is enough).</li>
+    <li>Write <code>retrieve(query, k)</code> and <code>answer(query)</code>.</li>
+    <li>Write 5 test questions where you know which chunk holds the answer. At least one should need two chunks.</li>
+    <li>Record recall, MRR and end-to-end accuracy, plus total tokens per question.</li>
+  </ol>
+  <h3>Part B · Split retrieval across subagents</h3>
+  <ol>
+    <li>Write a lead agent that turns a question into 2–4 briefs (Option A).</li>
+    <li>Each subagent retrieves for its brief and returns short, cited findings.</li>
+    <li>The lead writes the final answer from the findings only.</li>
+    <li>Run the same 5 questions; record the same metrics and tokens.</li>
+    <li>Add one broad question that needs several parts, and run it both ways.</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Setup</th><th>Recall</th><th>Accuracy</th><th>Tokens / question</th></tr></thead>
+    <tbody>
+      <tr><td>Whole corpus in prompt (no RAG)</td><td>n/a</td><td>___</td><td>___</td></tr>
+      <tr><td>Single agent</td><td>___</td><td>___</td><td>___</td></tr>
+      <tr><td>Lead + subagents</td><td>___</td><td>___</td><td>___</td></tr>
+    </tbody>
+  </table></div>
+  <p style="font-size:13.5px;">Fill this in during lab. The interesting number is accuracy gained per extra token.</p>
+
+  <div class="activity design-check" data-check="brief">
+    <div class="activity-head"><h3>Warm-up: write one subagent brief</h3><span class="status-pill">To do</span></div>
+    <p>Pick a broad question for your knowledge base and write the brief for one of its subagents, specific enough that it can't overlap with another.</p>
+    <label class="field-label" for="b-q">The broad question</label>
+    <textarea id="b-q" style="min-height:56px;" placeholder="e.g. How do cells get and use energy, across the whole course?"></textarea>
+    <label class="field-label" for="b-obj">Objective: what this subagent finds out</label>
+    <textarea id="b-obj" style="min-height:56px;" placeholder="e.g. Find every explanation of cell energy in Lectures 5-8"></textarea>
+    <label class="field-label" for="b-fmt">Output format: what it returns</label>
+    <textarea id="b-fmt" style="min-height:56px;" placeholder="e.g. A bullet list: explanation, lecture, timestamp for each"></textarea>
+    <label class="field-label" for="b-src">Tools / sources it may use</label>
+    <textarea id="b-src" style="min-height:56px;" placeholder="e.g. retrieve() on Lectures 5-8 only, at most 3 searches"></textarea>
+    <label class="field-label" for="b-bnd">Boundaries: what it should skip</label>
+    <textarea id="b-bnd" style="min-height:56px;" placeholder="e.g. Skip Lectures 1-4 and 9-12; other subagents cover those"></textarea>
+    <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Check my brief</button>
+    <div class="result"></div>
+  </div>
+</div>
+
+<!-- 8 -->
+<div class="section" id="s8">
+  <div class="section-tag tag-amber">Why is this relevant? · 3 of 3</div>
+  <h1>Reflection &amp; checklist</h1>
+  <p class="subtitle">Pull this checklist up before you add subagents to anything.</p>
+
+  <h3>Pipeline basics</h3>
+  <div class="checklist" data-required>
+    <label class="checklist-item"><input type="checkbox"> I can name the five pipeline steps and say which run ahead of time.</label>
+    <label class="checklist-item"><input type="checkbox"> Every chunk keeps its source, so answers can cite it.</label>
+    <label class="checklist-item"><input type="checkbox"> I measure retrieval (recall, MRR) separately from the final answer.</label>
+    <label class="checklist-item"><input type="checkbox"> I checked whether the whole knowledge base fits in the prompt before building RAG.</label>
+    <label class="checklist-item"><input type="checkbox"> Chunks carry context (a lecture title, a heading, the document name, or a generated note).</label>
+  </div>
+  <h3>Before adding subagents</h3>
+  <div class="checklist" data-required>
+    <label class="checklist-item"><input type="checkbox"> I tried a single agent with a retrieve tool first.</label>
+    <label class="checklist-item"><input type="checkbox"> The question really splits into independent parts that can run in parallel.</label>
+    <label class="checklist-item"><input type="checkbox"> Each subagent gets an objective, output format, tools/sources and boundaries.</label>
+    <label class="checklist-item"><input type="checkbox"> I compared accuracy and tokens for single vs multi-agent on the same questions.</label>
+  </div>
+
+  <label class="field-label" for="p9-reflect">Reflection: when is a single agent enough, and when are subagents worth the extra tokens? Use a real example from your own knowledge base or skill.</label>
+  <textarea id="p9-reflect" data-min-words="50"></textarea>
+
+  <h3>Resources</h3>
+  <div class="resource-links">
+    <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">Multi-agent research system ↗</a>
+    <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf" target="_blank" rel="noopener">OpenAI agents guide ↗</a>
+    <a href="https://platform.claude.com/cookbook/capabilities-retrieval-augmented-generation-guide" target="_blank" rel="noopener">Cookbook: RAG guide ↗</a>
+    <a href="https://www.anthropic.com/engineering/contextual-retrieval" target="_blank" rel="noopener">Contextual Retrieval ↗</a>
+  </div>
+
+  <div class="submit-box">
+    <h3>Submit Prelab 9</h3>
+    <p style="font-size:14px;margin-bottom:1rem;">The button unlocks once every section, both checklists and the reflection are complete.</p>
+    <button class="btn btn-primary" id="final-submit-btn" type="button" onclick="submitPrelab()" disabled>Submit Prelab 9 ✓</button>
+    <div id="submit-status" style="margin-top:12px;font-size:14px;display:none;"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const PRELAB_ID = 'prelab-9'
+const PRELAB_LABEL = 'Prelab 9'
+const MAX_SECTION = 8
+const DASHBOARD_MILESTONES = {
+  2: 'what-are-they',
+  5: 'pipeline-overview',
+  8: 'activities-complete',
+}
+
+const QUIZZES = {
+  q1: {
+    q: 'A student asks your lecture-transcript helper a question. Which steps run right then, for that question?',
+    opts: ['All five: chunk, embed, store, retrieve, generate', 'Only retrieve and generate (plus embedding the question)', 'Only generate; retrieval was done ahead of time', 'Only chunk and embed'],
+    ans: 1,
+    exp: 'Chunking, embedding and storing the documents happen once. At question time you embed just the question, retrieve, and generate.',
+    hint: 'Which steps are "indexing, once"?',
+  },
+  q2: {
+    q: 'Multi-agent systems used about 15× the tokens of a chat. Which task best justifies that cost?',
+    opts: ['Fixing a bug in one function', 'Comparing the privacy policies of 12 companies', 'Looking up a store\'s opening hours', 'Renaming a variable across a file'],
+    ans: 1,
+    exp: 'Twelve independent companies is broad, breadth-first work that parallelizes well. The others are focused, sequential or low-value.',
+    hint: 'Which task splits into independent parts?',
+  },
+  q3: {
+    q: 'Retrieval brought back 3 chunks, and the only correct one came third. Which metric is built to notice that ranking problem?',
+    opts: ['Recall', 'MRR (mean reciprocal rank)', 'Latency', 'Exact match'],
+    ans: 1,
+    exp: 'Recall is perfect, since the right chunk was found. MRR scores its position: third place earns only ⅓, a sign reranking could help.',
+    hint: 'Which metric cares about position?',
+  },
+  q4: {
+    q: 'Two subagents came back with nearly the same findings. What\'s the most likely fix?',
+    opts: ['Use a bigger model for the subagents', 'Give each a brief with an objective, output format, sources and boundaries', 'Add more subagents', 'Lower the similarity threshold'],
+    ans: 1,
+    exp: 'Vague briefs make subagents overlap. Saying what each covers and what to skip keeps the work divided.',
+    hint: 'Compare the vague and clear briefs.',
+  },
+  q5: {
+    q: 'Your knowledge base is a 120-page course handbook (about 50,000 tokens). What does the Contextual Retrieval post suggest?',
+    opts: ['Contextual embeddings + BM25 + reranking', 'Split it across 4 subagents', 'Skip RAG and put the whole handbook in the prompt, with prompt caching', 'Use bigger chunks'],
+    ans: 2,
+    exp: 'Under roughly 200,000 tokens, the whole thing fits in the prompt. That\'s simpler than any pipeline, with no retrieval to get wrong.',
+    hint: 'Check the "do you need RAG at all?" callout.',
+  },
+}
+
+const SELECT_OPTIONS = {
+  term: [['chunk', 'Chunk'], ['embedding', 'Embedding'], ['store', 'Vector store'], ['retrieval', 'Retrieval'], ['orchestrator', 'Orchestrator'], ['subagent', 'Subagent']],
+  setup: [['none', 'No RAG: put it all in the prompt'], ['single', 'Single agent with retrieval'], ['multi', 'Lead agent + subagents']],
+}
+
+// Pipeline stages
+const STAGES = [
+  ['Chunk', 'indexing, once', 'Split each document into small passages so you fetch only the part that matters, not a whole 50-minute lecture. Transcripts have no headings, so cut windows of a few minutes that overlap a little. Size and overlap are worth tuning.', 'Lecture 7 (50 min) → about 20 chunks of 3 minutes, each tagged with its start time'],
+  ['Embed', 'indexing, once', 'Run each chunk through an embedding model to get a vector: numbers that stand for its meaning. Chunks about similar things get similar vectors.', '"Light hits the leaf and gets captured here…" → [0.021, -0.13, 0.077, …] (1,024 numbers)'],
+  ['Store', 'indexing, once', 'Save every vector with its text and source in a vector store, an index built for fast nearest-neighbor search. For a lab, a NumPy array in a file is fine.', '{ vector: [...], text: "Light hits the leaf…", source: "Lecture 7 @ 12:30" }'],
+  ['Retrieve', 'query time, every question', 'Embed the question with the same model, then pull the k chunks whose vectors are closest. This step decides what the model gets to see.', '"What does the chloroplast do?" → Lecture 7 @ 12:30, Lecture 7 @ 15:00, Lecture 3 @ 22:30'],
+  ['Generate', 'query time, every question', 'Put the retrieved chunks in the prompt and ask the model to answer only from them, cite sources, and say so if the answer isn\'t there.', '"Chloroplasts capture light energy to build sugar (Lecture 7 @ 12:30)."'],
+]
+document.querySelectorAll('.stage').forEach(st => {
+  const show = () => {
+    const [nm, ph, what, ex] = STAGES[+st.dataset.reveal]
+    document.querySelectorAll('.stage').forEach(x => x.classList.toggle('on', x === st))
+    st.classList.add('seen')
+    document.getElementById('stage-detail').innerHTML = `<div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);">${ph}</div><strong>${nm}</strong>: ${what}<div class="ex">${esc(ex)}</div>`
+  }
+  st.addEventListener('click', show)
+  st.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); st.click() } })
+})
+
+// Contextual retrieval demo
+const CHUNKS = [
+  { src: 'Lecture 3 @ 22:30', ctx: 'From Lecture 3 (Cell structure), on what mitochondria do.', text: 'So this is where the cell gets its energy, right? Remember it as the powerhouse.' },
+  { src: 'Lecture 7 @ 12:30', ctx: 'From Lecture 7 (Photosynthesis), on how chloroplasts get energy from light.', text: 'So this is where the cell gets its energy, right? Light hits the leaf and gets captured here.', answer: true },
+  { src: 'Lecture 7 @ 27:00', ctx: 'From Lecture 7 (Photosynthesis), on the Calvin cycle.', text: 'Then the plant uses that stored energy to build sugar out of carbon dioxide.' },
+  { src: 'Lecture 10 @ 08:15', ctx: 'From Lecture 10 (Genetics), on dominant and recessive traits.', text: 'If either parent passes on the dominant allele, you see the trait.' },
+]
+const STOP = new Set('a an the is are was at of on in to for and or by from how do does i what when where which who it its this that with can be my me there about'.split(' '))
+const toks = s => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+function runDemo() {
+  const terms = [...new Set(toks(document.getElementById('demo-q').value))].filter(w => !STOP.has(w))
+  const useCtx = document.getElementById('demo-ctx').checked
+  const scored = CHUNKS.map(c => {
+    const set = new Set(toks((useCtx ? c.ctx + ' ' : '') + c.text))
+    const hits = terms.filter(w => set.has(w))
+    return { c, score: hits.length, hits }
+  }).sort((a, b) => b.score - a.score)
+  const max = Math.max(1, terms.length)
+  document.getElementById('demo-out').innerHTML = scored.map((r, i) =>
+    `<div class="hit ${i === 0 ? 'top' : ''}"><div class="rank">${i + 1}</div><div><div class="src">${r.c.src}${r.c.answer ? '<span class="ans">has the answer</span>' : ''}</div><div>${useCtx ? `<span class="ctxt">${r.c.ctx}</span> ` : ''}${r.c.text}</div></div><div><div class="bar"><i style="width:${r.score / max * 100}%"></i></div><div class="sc">${r.score} match${r.score === 1 ? '' : 'es'}${r.hits.length ? ': ' + esc(r.hits.join(', ')) : ''}</div></div></div>`).join('')
+  if (useCtx && scored[0].c.answer && scored[0].score > scored[1].score) Kit.satisfy('demo')
+}
+
+// Contextual Retrieval results
+const CR = [['Baseline', 5.7, ''], ['+ Contextual embeddings', 3.7, '−35%'], ['+ Contextual BM25', 2.9, '−49%'], ['+ Reranking', 1.9, '−67%']]
+document.getElementById('cr-bars').innerHTML = CR.map(r =>
+  `<div class="crow"><div>${r[0]}</div><div class="bar" style="height:12px;"><i style="width:${r[1] / 5.7 * 100}%;${r[2] ? '' : 'background:var(--text-3);'}"></i></div><div style="text-align:right;"><b>${r[1]}%</b> <span style="color:var(--success);font-weight:600;">${r[2]}</span></div></div>`).join('')
+
+const CHECKS = {
+  brief() {
+    const BF = [['b-q', 'question'], ['b-obj', 'objective'], ['b-fmt', 'output format'], ['b-src', 'tools and sources'], ['b-bnd', 'boundaries']]
+    const v = Object.fromEntries(BF.map(([id, k]) => [k, document.getElementById(id).value.trim()]))
+    const issues = []
+    BF.forEach(([, k]) => { if (!v[k]) issues.push(`${k} is empty`); else if (v[k].length < 15) issues.push(`${k} looks too short to guide anyone`) })
+    if (v['output format'] && !/list|bullet|json|table|each|source|cite|\d/i.test(v['output format'])) issues.push('output format should give the shape (list, JSON, table) and ask for sources')
+    if (v.boundaries && !/skip|not|only|don|avoid|other|except|no /i.test(v.boundaries)) issues.push('boundaries should say what to skip or leave to other subagents')
+    return issues.length ? { ok: false, msg: 'Fix: ' + issues.join('; ') + '.' } : { ok: true, msg: '✓ Clear brief: objective, format, sources and boundaries are all there.' }
+  },
+}
+</script>
+<script src="../js/prelab-kit.js"></script>
+<script>
+document.getElementById('demo-q').addEventListener('input', runDemo)
+document.getElementById('demo-ctx').addEventListener('change', runDemo)
+runDemo()
+</script>
+<script src="../js/prelab.js"></script>
+<script>
+injectTopNav()
+initAuth()
+</script>
+</body>
+</html>

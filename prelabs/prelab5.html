@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 5 — MCP, Skills, RAG &amp; Memory</title>
+<link rel="stylesheet" href="../css/prelab.css">
+<link rel="stylesheet" href="../css/prelab-kit.css">
+<style>
+  .pane{display:none;} .pane.on{display:block;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../js/client.js"></script>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="label">Week 5 · Prelab</div>
+    <h2>MCP, Skills, RAG &amp; Memory</h2>
+  </div>
+  <div class="nav-section-label">Overview</div>
+  <div class="nav-item active" data-section="0"><span class="dot"></span>The big picture</div>
+  <div class="nav-section-label">MCP &amp; skills</div>
+  <div class="nav-item" data-section="1"><span class="dot"></span>MCP basics</div>
+  <div class="nav-item" data-section="2"><span class="dot"></span>Adding an MCP server</div>
+  <div class="nav-item" data-section="3"><span class="dot"></span>Skills + MCP</div>
+  <div class="nav-section-label">Knowledge &amp; memory</div>
+  <div class="nav-item" data-section="4"><span class="dot"></span>RAG</div>
+  <div class="nav-item" data-section="5"><span class="dot"></span>Memory</div>
+  <div class="nav-section-label">Activities</div>
+  <div class="nav-item" data-section="6"><span class="dot"></span>A. Plan your toolkit</div>
+  <div class="nav-item" data-section="7"><span class="dot"></span>B. Design an MCP server</div>
+  <div class="nav-item" data-section="8"><span class="dot"></span>C. Design a RAG system</div>
+  <div class="nav-item" data-section="9"><span class="dot"></span>Reflection</div>
+</nav>
+
+<main class="main">
+
+<!-- 0 -->
+<div class="section active" id="s0">
+  <div class="section-tag tag-blue">Overview</div>
+  <h1>MCP, Skills, RAG &amp; Memory</h1>
+  <p class="subtitle">Your agents can reason, delegate and loop. This week gives them more to work with: outside tools, outside knowledge, and a memory of the user.</p>
+
+  <div class="callout callout-info"><strong>How to read this prelab</strong>In practice you'll mostly use MCP servers and skills other people have already built. So we start with what they are and how to plug them in; building your own comes second.</div>
+
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm" style="border-top:3px solid var(--accent);"><span class="pill pill-blue">MCP</span><h4 style="margin-top:8px;">Extends reach</h4><p>A standard way to connect an agent to tools and data like GitHub, a database or your calendar.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--amber);"><span class="pill pill-amber">Skills</span><h4 style="margin-top:8px;">Packages know-how</h4><p>A folder of instructions that teaches an agent to do one kind of task well.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--green);"><span class="pill pill-green">RAG</span><h4 style="margin-top:8px;">Grounds answers</h4><p>Looks up the relevant pieces of your documents and puts them in the prompt.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--purple);"><span class="pill pill-purple">Memory</span><h4 style="margin-top:8px;">Remembers people</h4><p>Keeps useful facts about the user within a session and across sessions.</p></div>
+  </div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>If your agent… reach for</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ That's the map for the rest of this prelab.">
+      <div class="classify-row"><div class="classify-task">…can't get to an external system</div><select class="classify-select" aria-label="Fix 1" data-opts="fix" data-answer="mcp"></select></div>
+      <div class="classify-row"><div class="classify-task">…does a task inconsistently</div><select class="classify-select" aria-label="Fix 2" data-opts="fix" data-answer="skill"></select></div>
+      <div class="classify-row"><div class="classify-task">…doesn't know the right facts</div><select class="classify-select" aria-label="Fix 3" data-opts="fix" data-answer="rag"></select></div>
+      <div class="classify-row"><div class="classify-task">…forgets who the user is</div><select class="classify-select" aria-label="Fix 4" data-opts="fix" data-answer="memory"></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q0"></div>
+</div>
+
+<!-- 1 -->
+<div class="section" id="s1">
+  <div class="section-tag tag-blue">MCP · 1 of 3</div>
+  <h1>MCP basics</h1>
+  <p class="subtitle">Model Context Protocol is a shared standard for connecting an agent to external tools and data. A service builds one MCP server, and any MCP-aware app can use it.</p>
+
+  <div class="callout callout-tip"><strong>The USB analogy</strong>Before USB, every device needed its own port. MCP does the same for agents: one plug, many tools, and no custom integration code for each.</div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Part</th><th>What it is</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Server</strong></td><td>Exposes capabilities</td><td>A GitHub server</td></tr>
+      <tr><td><strong>Client</strong></td><td>Lives in your app (the host) and talks to one server</td><td>Inside Claude Desktop, Claude Code, or your own script</td></tr>
+      <tr><td><strong>Tool</strong></td><td>An action the model can call, often with side effects</td><td><code>create_issue(title, body)</code></td></tr>
+      <tr><td><strong>Resource</strong></td><td>Read-only data the server provides as context</td><td>A database schema</td></tr>
+      <tr><td><strong>Prompt</strong></td><td>A reusable prompt template</td><td><code>review_pr</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>The flow: your agent decides to call a tool, the client sends the request, the server runs it against the real service, and the result comes back to the agent.</p>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Model Context Protocol — <a href="https://modelcontextprotocol.io/docs/learn/architecture">Architecture overview</a>. Focus on hosts vs clients vs servers, and the three server primitives (tools, resources, prompts).</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Tool, resource or prompt?</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ Actions are tools, read-only context is a resource, templates are prompts.">
+      <div class="classify-row"><div class="classify-task">Submit an assignment to the course portal</div><select class="classify-select" aria-label="Primitive 1" data-opts="prim" data-answer="tool" data-hint="It changes something in the outside world."></select></div>
+      <div class="classify-row"><div class="classify-task">The course syllabus as a document</div><select class="classify-select" aria-label="Primitive 2" data-opts="prim" data-answer="resource" data-hint="Read-only content."></select></div>
+      <div class="classify-row"><div class="classify-task">A "summarize this lecture for revision" template with a slot for the lecture title</div><select class="classify-select" aria-label="Primitive 3" data-opts="prim" data-answer="prompt" data-hint="It's a reusable instruction with blanks."></select></div>
+      <div class="classify-row"><div class="classify-task">Delete a calendar event</div><select class="classify-select" aria-label="Primitive 4" data-opts="prim" data-answer="tool" data-hint="Side effects are the giveaway."></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q1"></div>
+</div>
+
+<!-- 2 -->
+<div class="section" id="s2">
+  <div class="section-tag tag-blue">MCP · 2 of 3</div>
+  <h1>Adding an MCP server to your setup</h1>
+  <p class="subtitle">This is the part you'll do most. The recipe is the same everywhere.</p>
+
+  <ol>
+    <li><strong>Find a server.</strong> Check the official MCP servers repo, the MCP registry, or the vendor's docs. Most big services publish one.</li>
+    <li><strong>Local or remote?</strong> Local servers start as a command on your machine (often <code>npx</code> or <code>uvx</code>). Remote servers are just a URL.</li>
+    <li><strong>Register it with your client.</strong> Look at all three setups below.</li>
+    <li><strong>Verify.</strong> List the tools and try one harmless call before trusting it with anything real.</li>
+  </ol>
+
+  <div class="reveal-set">
+    <div class="btn-row">
+      <button class="btn btn-sm" type="button" data-reveal="0">Claude Desktop</button>
+      <button class="btn btn-sm" type="button" data-reveal="1">Claude Code</button>
+      <button class="btn btn-sm" type="button" data-reveal="2">Your own Python</button>
+    </div>
+    <div class="pane" data-pane="0">
+      <p>Edit the config file (on macOS it's in <code>~/Library/Application Support/Claude/</code>), then restart the app. For many remote servers you can skip the file and add a connector from Settings.</p>
+<pre><span class="c">// claude_desktop_config.json</span>
+{
+  <span class="s">"mcpServers"</span>: {
+    <span class="s">"filesystem"</span>: {
+      <span class="s">"command"</span>: <span class="s">"npx"</span>,
+      <span class="s">"args"</span>: [<span class="s">"-y"</span>, <span class="s">"@modelcontextprotocol/server-filesystem"</span>, <span class="s">"/Users/you/Documents"</span>]
+    }
+  }
+}</pre>
+    </div>
+    <div class="pane" data-pane="1">
+      <p>One command registers the server. Inside a session, <code>/mcp</code> shows what's connected.</p>
+<pre><span class="c"># remote server</span>
+claude mcp add --transport http my-server https://example.com/mcp
+<span class="c"># local server</span>
+claude mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem ~/Documents
+claude mcp list</pre>
+    </div>
+    <div class="pane" data-pane="2">
+      <p>With the official Python SDK, your script is the client: start the server, list its tools, call one. Many LLM SDKs also let you pass an MCP server straight in, so check your SDK's docs.</p>
+<pre><span class="k">from</span> mcp <span class="k">import</span> ClientSession, StdioServerParameters
+<span class="k">from</span> mcp.client.stdio <span class="k">import</span> stdio_client
+
+params = StdioServerParameters(
+    command=<span class="s">"npx"</span>,
+    args=[<span class="s">"-y"</span>, <span class="s">"@modelcontextprotocol/server-filesystem"</span>, <span class="s">"."</span>])
+
+<span class="k">async with</span> stdio_client(params) <span class="k">as</span> (read, write):
+    <span class="k">async with</span> ClientSession(read, write) <span class="k">as</span> session:
+        <span class="k">await</span> session.initialize()
+        tools = <span class="k">await</span> session.list_tools()
+        result = <span class="k">await</span> session.call_tool(<span class="s">"list_directory"</span>, {<span class="s">"path"</span>: <span class="s">"."</span>})</pre>
+    </div>
+  </div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Claude Code Docs — <a href="https://code.claude.com/docs/en/mcp">Connect Claude Code to tools via MCP</a>. Read how to add local and remote servers, and the scopes (local, project, user).</span></div>
+
+  <div class="callout callout-warn"><strong>Treat servers like code you're installing</strong>A local server runs on your machine, and any server can send text back to your agent. A bad one can try to prompt-inject it.</div>
+  <h3>Before you add a server, tick each check</h3>
+  <div class="checklist" data-required>
+    <label class="checklist-item"><input type="checkbox"> I know who publishes it, and it's widely used or maintained.</label>
+    <label class="checklist-item"><input type="checkbox"> I understand which tools it exposes and which ones can write or delete.</label>
+    <label class="checklist-item"><input type="checkbox"> I can scope it down: one folder, or a read-only token.</label>
+    <label class="checklist-item"><input type="checkbox"> I'll review tool outputs before the agent acts on them.</label>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="section" id="s3">
+  <div class="section-tag tag-amber">MCP · 3 of 3</div>
+  <h1>Skills: use them, then use them with MCP</h1>
+  <p class="subtitle">If MCP gives an agent tools, skills give it know-how.</p>
+
+  <p>A skill is a folder with a <code>SKILL.md</code> file. The short <code>description</code> at the top tells the agent <em>when</em> to use it; the body tells it <em>how</em>.</p>
+  <h3>Adding an existing skill</h3>
+  <ol>
+    <li><strong>Get the folder</strong> from a skills repo or a teammate. It has <code>SKILL.md</code> and maybe scripts or reference files.</li>
+    <li><strong>Put it where your client looks.</strong> Claude Code: <code>~/.claude/skills/</code> for you, or <code>.claude/skills/</code> in a project. Claude apps: upload it as a zip in Settings. API: upload it and reference it in your request. Menus change, so check the current docs.</li>
+    <li><strong>Test it.</strong> Ask for something matching the description and watch whether it triggers. If it doesn't, the description is usually the problem.</li>
+  </ol>
+  <div class="callout callout-warn"><strong>Read before you install</strong>A skill is instructions plus possibly code. Open <code>SKILL.md</code> and any scripts first, the way you'd skim a package before installing it.</div>
+
+  <h3>Making a skill use an MCP tool</h3>
+  <p>The server provides the tool; the skill explains when and how to call it. Be specific about the tool name, the inputs, and what to do on failure.</p>
+<pre>---
+name: checking-weather
+description: Gets current weather for a city. Use when the user asks
+  about weather or temperature somewhere.
+---
+## Instructions
+1. Call WeatherServer:get_forecast with city (from the user) and units "metric".
+2. It returns temperature, conditions, humidity and wind.
+3. Reply in one sentence: "[City] is [conditions] at [temp]°C."
+4. If the tool errors, say the data is unavailable and ask the user to retry.</pre>
+  <p>Use the full <code>Server:tool</code> name. If two connected servers both have a <code>search</code> tool, the prefix prevents a mix-up.</p>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Claude Docs — <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview">Agent Skills overview</a>. Focus on how the description is used to decide when a skill loads, and where skills live.</span></div>
+
+  <div class="activity design-check" data-check="skill">
+    <div class="activity-head"><h3>Write a skill that uses MCP</h3><span class="status-pill">To do</span></div>
+    <p>Write the instructions for a skill called <code>searching-docs</code> that calls <code>DocsServer:search</code>. The tool takes a <code>query</code> string and returns titles and snippets. The skill should summarize what it finds in 2–3 bullets.</p>
+    <textarea id="p5-skill" class="code" placeholder="## Instructions&#10;1. ..."></textarea>
+    <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Check my skill</button>
+    <div class="result"></div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="section" id="s4">
+  <div class="section-tag tag-green">RAG</div>
+  <h1>RAG: retrieval-augmented generation</h1>
+  <p class="subtitle">You can't paste 5,000 lecture notes into a prompt, and most wouldn't help anyway. RAG finds the few chunks that matter and gives only those to the model.</p>
+
+  <div class="callout callout-info"><strong>RAG is a pipeline, not a model feature</strong>The model still just generates. A separate retrieval system, usually a vector database, finds the evidence first. In an agent it often appears as a tool, and many vector databases offer MCP servers, so everything above applies here too.</div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Step</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Chunk</strong></td><td>Split documents into small, slightly overlapping pieces (a common starting point is a few hundred tokens).</td></tr>
+      <tr><td><strong>Embed</strong></td><td>Turn each chunk into a vector. Similar meanings land close together.</td></tr>
+      <tr><td><strong>Index</strong></td><td>Store the vectors in a vector database such as Pinecone.</td></tr>
+      <tr><td><strong>Retrieve</strong></td><td>Embed the question with the <em>same</em> model and fetch the top-k closest chunks.</td></tr>
+      <tr><td><strong>Augment</strong></td><td>Put those chunks in the prompt and tell the model to use them.</td></tr>
+      <tr><td><strong>Generate</strong></td><td>The model answers from the evidence and can cite it.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Chunk, embed and index happen once, ahead of time. Retrieve, augment and generate happen on every question.</p>
+
+  <h3>What usually goes wrong</h3>
+  <ul>
+    <li><strong>Chunks too big or too small.</strong> Big ones are noisy; small ones split ideas apart.</li>
+    <li><strong>Different embedding models</strong> for indexing and querying. The vectors don't line up and search breaks.</li>
+    <li><strong>k too low or too high.</strong> You miss the answer, or flood the prompt.</li>
+    <li><strong>No grounding instruction.</strong> The model answers from memory. Always say: "Answer only from the context below. If it isn't there, say so."</li>
+  </ul>
+
+  <h3>Measuring retrieval</h3>
+  <p><strong>Context recall:</strong> did retrieval find what was needed? <strong>Context precision:</strong> was what it found useful?</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Recall</th><th>Precision</th><th>Meaning</th><th>Try</th></tr></thead>
+    <tbody>
+      <tr><td>High</td><td>High</td><td>Right chunks, little noise</td><td>Nothing</td></tr>
+      <tr><td>Low</td><td>High</td><td>Accurate but incomplete</td><td>Raise k, re-chunk</td></tr>
+      <tr><td>High</td><td>Low</td><td>Complete but noisy</td><td>Lower k, smaller chunks, add a reranker</td></tr>
+      <tr><td>Low</td><td>Low</td><td>Wrong chunks entirely</td><td>Check the embedding model and chunking</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Pinecone — <a href="https://www.pinecone.io/learn/retrieval-augmented-generation/">Retrieval-Augmented Generation</a>. Focus on the ingestion vs query halves of the pipeline.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Put the pipeline in order</h3><span class="status-pill">To do</span></div>
+    <ol class="order-list" id="rag-order" data-answer="chunk,embed,index,retrieve,augment,generate" data-hint="Start with what happens once, ahead of time.">
+      <li class="order-item" data-id="retrieve">Retrieve the top-k chunks</li>
+      <li class="order-item" data-id="embed">Embed each chunk</li>
+      <li class="order-item" data-id="generate">Generate the answer with citations</li>
+      <li class="order-item" data-id="chunk">Chunk the documents</li>
+      <li class="order-item" data-id="augment">Augment the prompt with chunks</li>
+      <li class="order-item" data-id="index">Index vectors in a database</li>
+    </ol>
+    <button class="btn btn-sm check" type="button" data-for="rag-order">Check order</button>
+    <div class="result" data-for="rag-order"></div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q4"></div>
+</div>
+
+<!-- 5 -->
+<div class="section" id="s5">
+  <div class="section-tag tag-purple">Memory</div>
+  <h1>Memory</h1>
+  <p class="subtitle">Without memory, every session starts from zero. Memory puts the right facts in the prompt at the right time.</p>
+
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><span class="pill pill-blue">Short-term</span><h4 style="margin-top:8px;">Within a session</h4><p>Lives in the context window and disappears when the session ends. "Exam on Thursday, keep answers short."</p></div>
+    <div class="card-sm"><span class="pill pill-purple">Long-term</span><h4 style="margin-top:8px;">Across sessions</h4><p>Saved to a store and loaded next time. "Prefers worked examples, studies in 45-minute blocks."</p></div>
+  </div>
+  <p>You usually don't build this from scratch either. Claude and ChatGPT have memory built in, the Claude API has a memory tool, and frameworks like LangGraph offer stores you can plug in.</p>
+
+  <h3>Three ways skills use memory</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Pattern</th><th>What happens</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Trigger</strong></td><td>Memory changes which skill runs</td><td>User is an expert, so skip the beginner explainer</td></tr>
+      <tr><td><strong>Parameter</strong></td><td>Memory is passed in as input</td><td><code>{memory.email_signoff}</code> added to every draft</td></tr>
+      <tr><td><strong>Write</strong></td><td>A skill saves new facts</td><td><code>updating-student-profile</code> stores learning style</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Watch out for</h3>
+  <ul>
+    <li><strong>Memory bloat.</strong> Stores fill with stale or conflicting facts. Add timestamps, cap entries, consolidate now and then.</li>
+    <li><strong>Skill drift.</strong> A "concise" preference slowly turns explanations into one-liners. Put rules in the skill that memory can't override, like "always include a definition and an example".</li>
+    <li><strong>Sloppy writes.</strong> Say exactly which fields a memory-writing skill may update, and what evidence it needs first.</li>
+  </ul>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Claude Docs — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Memory tool</a>. Notice that the memory lives in files <em>your</em> code stores, and the model reads and writes them through tool calls.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Which memory pattern?</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ Correct.">
+      <div class="classify-row"><div class="classify-task">The tutor stores "struggles with recursion" after a session.</div><select class="classify-select" aria-label="Pattern 1" data-opts="mem" data-answer="write"></select></div>
+      <div class="classify-row"><div class="classify-task">Because the user is a nurse, a medical-terms skill skips basic definitions.</div><select class="classify-select" aria-label="Pattern 2" data-opts="mem" data-answer="trigger"></select></div>
+      <div class="classify-row"><div class="classify-task">Every study plan is built around the stored "45-minute blocks" preference.</div><select class="classify-select" aria-label="Pattern 3" data-opts="mem" data-answer="param"></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q5"></div>
+</div>
+
+<!-- 6 -->
+<div class="section" id="s6">
+  <div class="section-tag tag-blue">Activity A</div>
+  <h1>Plan your own toolkit</h1>
+  <p class="subtitle">Pick a project you actually care about.</p>
+  <p>Which existing MCP servers and skills would you add, and why? For each one, say where you'd look for it, what access it needs, and how you'd confirm it's safe (use the checklist from "Adding an MCP server").</p>
+  <textarea id="p5-toolkit" data-min-words="60" placeholder="Project: ...&#10;1. MCP server: ... found at ... needs ... safe because ...&#10;2. Skill: ..."></textarea>
+</div>
+
+<!-- 7 -->
+<div class="section" id="s7">
+  <div class="section-tag tag-blue">Activity B</div>
+  <h1>Design a small MCP server</h1>
+  <p class="subtitle">For a university study platform.</p>
+
+  <div class="activity design-check" data-check="server">
+    <div class="activity-head"><h3>Your server</h3><span class="status-pill">To do</span></div>
+    <label class="field-label" for="p5-tools">Two tools (actions): name, inputs, what it does</label>
+    <textarea id="p5-tools" placeholder="submit_assignment(course_id, title, file): ..."></textarea>
+    <label class="field-label" for="p5-resources">Two resources (read-only data)</label>
+    <textarea id="p5-resources"></textarea>
+    <label class="field-label" for="p5-prompt">One prompt template</label>
+    <textarea id="p5-prompt"></textarea>
+    <label class="field-label" for="p5-search-kind">Searching lecture notes by keyword: tool or resource?</label>
+    <select class="classify-select" id="p5-search-kind" style="width:100%;"><option value="">Choose one…</option><option value="tool">Tool</option><option value="resource">Resource</option></select>
+    <label class="field-label" for="p5-search-why">Why?</label>
+    <input class="text-input" type="text" id="p5-search-why">
+    <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Check my server</button>
+    <div class="result"></div>
+  </div>
+</div>
+
+<!-- 8 -->
+<div class="section" id="s8">
+  <div class="section-tag tag-green">Activity C</div>
+  <h1>Design a RAG system</h1>
+  <p class="subtitle">A study assistant searches 5,000 lecture notes, textbook chapters and past papers.</p>
+
+  <div class="activity design-check" data-check="rag">
+    <div class="activity-head"><h3>Your design</h3><span class="status-pill">To do</span></div>
+    <label class="field-label" for="p5-chunk">Chunk size and overlap (with units)</label>
+    <input class="text-input" type="text" id="p5-chunk" placeholder="e.g. ... tokens with ... overlap">
+    <label class="field-label" for="p5-k">k (how many chunks to retrieve), and why</label>
+    <input class="text-input" type="text" id="p5-k">
+    <label class="field-label" for="p5-meta">Metadata you'd store with each chunk</label>
+    <input class="text-input" type="text" id="p5-meta" placeholder="e.g. course, ...">
+    <label class="field-label" for="p5-ground">The instruction line that grounds the answer</label>
+    <input class="text-input" type="text" id="p5-ground">
+    <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Check my design</button>
+    <div class="result"></div>
+  </div>
+</div>
+
+<!-- 9 -->
+<div class="section" id="s9">
+  <div class="section-tag tag-purple">Wrap-up</div>
+  <h1>Reflection</h1>
+  <p class="subtitle">Answer all three, then submit at the bottom of the page.</p>
+
+  <label class="field-label" for="p5-reflect1">1. A teammate wants to paste all 5,000 notes into the prompt. Give two problems with that, and how RAG helps with each.</label>
+  <textarea id="p5-reflect1" data-min-words="40"></textarea>
+  <label class="field-label" for="p5-reflect2">2. Your RAG system has high recall and low precision. In plain words, what's happening, and what would you change?</label>
+  <textarea id="p5-reflect2" data-min-words="30"></textarea>
+  <label class="field-label" for="p5-reflect3">3. Describe one way long-term memory would help a student, and one risk you'd guard against.</label>
+  <textarea id="p5-reflect3" data-min-words="30"></textarea>
+
+  <h3>Resources</h3>
+  <div class="resource-links">
+    <a href="https://modelcontextprotocol.io/docs/learn/architecture" target="_blank" rel="noopener">MCP architecture ↗</a>
+    <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">Claude Code MCP ↗</a>
+    <a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank" rel="noopener">Agent Skills ↗</a>
+    <a href="https://www.pinecone.io/learn/retrieval-augmented-generation/" target="_blank" rel="noopener">What is RAG? ↗</a>
+    <a href="https://docs.ragas.io/en/stable/concepts/metrics/overview/" target="_blank" rel="noopener">Ragas metrics ↗</a>
+    <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool" target="_blank" rel="noopener">Claude memory tool ↗</a>
+    <a href="https://docs.langchain.com/oss/python/langgraph/memory" target="_blank" rel="noopener">LangGraph memory ↗</a>
+  </div>
+
+  <div class="submit-box">
+    <h3>Submit Prelab 5</h3>
+    <p style="font-size:14px;margin-bottom:1rem;">The button unlocks once every section and all three reflections are complete.</p>
+    <button class="btn btn-primary" id="final-submit-btn" type="button" onclick="submitPrelab()" disabled>Submit Prelab 5 ✓</button>
+    <div id="submit-status" style="margin-top:12px;font-size:14px;display:none;"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const PRELAB_ID = 'prelab-5'
+const PRELAB_LABEL = 'Prelab 5'
+const MAX_SECTION = 9
+const DASHBOARD_MILESTONES = {
+  3: 'mcp-and-skills',
+  5: 'rag-and-memory',
+  9: 'activities-complete',
+}
+
+const QUIZZES = {
+  q0: {
+    q: 'You want your agent to read pages from a company wiki with thousands of documents. What fits best?',
+    opts: ['Paste the wiki into the system prompt', 'RAG, so it retrieves only the relevant pages', 'Memory, so it remembers the wiki', 'A skill with no other setup'],
+    ans: 1,
+    exp: 'RAG fits large document collections. An MCP server could be the way in if the wiki offers one.',
+    hint: 'Thousands of documents won\'t fit, and most wouldn\'t help.',
+  },
+  q1: {
+    q: 'A server offers a database schema the agent can read but not change. Tool or resource?',
+    opts: ['Tool, since it returns data', 'Resource, since it\'s read-only data', 'Prompt, since the agent reads it', 'It makes no difference'],
+    ans: 1,
+    exp: 'Resources are read-only context the server exposes. Tools are actions the model calls, often with inputs or side effects.',
+    hint: 'Does reading it change anything?',
+  },
+  q4: {
+    q: 'You retrieve 10 chunks and only 2 are relevant. What does that suggest?',
+    opts: ['High recall and high precision', 'Low recall', 'Recall may be fine but precision is low: too much noise', 'The embedding model is wrong'],
+    ans: 2,
+    exp: 'The answer is probably in there, but most of what came back is noise. Lower k, tighten chunking, or add a reranker.',
+    hint: 'Precision = how much of what came back was useful.',
+  },
+  q5: {
+    q: 'A user used to want short emails but now writes long ones. The agent keeps writing short ones. What\'s the likely issue?',
+    opts: ['Memory bloat', 'Skill drift from stale memory', 'An untrusted MCP server', 'A missing grounding instruction'],
+    ans: 1,
+    exp: 'The agent is following an outdated preference. Timestamp entries and let users update what\'s stored.',
+    hint: 'The stored preference is old.',
+  },
+}
+
+const SELECT_OPTIONS = {
+  fix: [['mcp', 'An MCP server'], ['skill', 'A skill with clear steps'], ['rag', 'RAG'], ['memory', 'Memory']],
+  prim: [['tool', 'Tool'], ['resource', 'Resource'], ['prompt', 'Prompt']],
+  mem: [['trigger', 'Trigger'], ['param', 'Parameter'], ['write', 'Write']],
+}
+
+// Config tabs: show the clicked pane
+document.querySelectorAll('[data-reveal]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-reveal]').forEach(x => x.classList.toggle('on', x === b))
+  document.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === b.dataset.reveal))
+}))
+
+const val = id => document.getElementById(id).value
+const CHECKS = {
+  skill() {
+    const v = val('p5-skill'), m = []
+    if (v.trim().length < 60) m.push('add more detail')
+    if (!/DocsServer:search/.test(v)) m.push('use the full name DocsServer:search')
+    if (!/query/i.test(v)) m.push('say what to pass as the query')
+    if (!/bullet|summar/i.test(v)) m.push('say how to summarize the results (2–3 bullets)')
+    if (!/error|fail|unavailable|no result|nothing/i.test(v)) m.push('say what to do if the tool fails or finds nothing')
+    return m.length ? { ok: false, msg: 'To fix: ' + m.join('; ') + '.' } : { ok: true, msg: '✓ Clear: full tool name, inputs, output format and a failure path.' }
+  },
+  server() {
+    const m = []
+    if (val('p5-tools').trim().split('\n').filter(l => l.trim()).length < 2 && val('p5-tools').split(/[;,]\s*\w+\(/).length < 2) m.push('list two tools (one per line)')
+    if (!/\(/.test(val('p5-tools'))) m.push('give each tool its inputs, e.g. name(arg)')
+    if (val('p5-resources').trim().split(/\n|;/).filter(l => l.trim()).length < 2) m.push('list two resources (one per line)')
+    if (val('p5-prompt').trim().split(/\s+/).length < 4) m.push('describe the prompt template')
+    if (val('p5-search-kind') !== 'tool') m.push('keyword search takes a query each time, so treat it as a tool (resources are fixed read-only data)')
+    if (val('p5-search-why').trim().split(/\s+/).length < 5) m.push('explain why in a sentence')
+    return m.length ? { ok: false, msg: 'To fix: ' + m.join('; ') + '.' } : { ok: true, msg: '✓ Good split between actions, read-only data and templates.' }
+  },
+  rag() {
+    const m = []
+    if (!/\d/.test(val('p5-chunk')) || !/token|word|char/i.test(val('p5-chunk'))) m.push('give a chunk size with units')
+    if (!/overlap|\d+\s*%/i.test(val('p5-chunk'))) m.push('give an overlap')
+    if (!/\d/.test(val('p5-k'))) m.push('give a number for k')
+    if (val('p5-meta').split(/,|;|\band\b/).filter(s => s.trim()).length < 2) m.push('list at least two metadata fields (e.g. course, week, source type)')
+    if (!/only|context|source|not (in|there)|don.t know|say so/i.test(val('p5-ground'))) m.push('the grounding line should restrict answers to the retrieved context and say what to do if it isn\'t there')
+    return m.length ? { ok: false, msg: 'To fix: ' + m.join('; ') + '.' } : { ok: true, msg: '✓ A concrete, testable RAG design.' }
+  },
+}
+</script>
+<script src="../js/prelab-kit.js"></script>
+<script src="../js/prelab.js"></script>
+<script>
+injectTopNav()
+initAuth()
+</script>
+</body>
+</html>

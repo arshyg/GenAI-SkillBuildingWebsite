@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 7 — Graph-Based Agentic Workflows</title>
+<link rel="stylesheet" href="../css/prelab.css">
+<link rel="stylesheet" href="../css/prelab-kit.css">
+<style>
+  :root { --accent:#2563eb; --accent-bg:#e8effd; --accent-border:#a9c1f5; --accent-text:#1e3a8a; }
+  .graph{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--surface);border:.5px solid var(--border-strong);border-radius:12px;padding:1.25rem;margin:1rem 0;}
+  .graph .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  .graph .arrow{color:var(--text-3);font-size:13px;line-height:1;}
+  .gnode{border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:500;cursor:pointer;border:1.5px solid;background:var(--surface);text-align:center;min-width:120px;}
+  .gnode small{display:block;font-weight:400;font-size:10.5px;opacity:.8;}
+  .gnode.llm{border-color:var(--purple);color:var(--purple-text);background:var(--purple-bg);}
+  .gnode.code{border-color:var(--green);color:var(--green-text);background:var(--green-bg);}
+  .gnode.route{border-color:var(--amber);color:var(--amber-text);background:var(--amber-bg);}
+  .gnode.join{border-color:var(--accent);color:var(--accent-text);background:var(--accent-bg);}
+  .gnode.hitl{border-color:var(--coral);color:var(--coral-text);background:var(--coral-bg);}
+  .gnode.start{border-color:var(--border-strong);color:var(--text-2);}
+  .gnode.sel{box-shadow:0 0 0 3px var(--accent-border);}
+  .legend{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:.5rem;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../js/client.js"></script>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="label">Week 7 · Prelab</div>
+    <h2>Graph-Based Agentic Workflows</h2>
+  </div>
+  <div class="nav-section-label">What is a graph workflow?</div>
+  <div class="nav-item active" data-section="0"><span class="dot"></span>Why graphs?</div>
+  <div class="nav-item" data-section="1"><span class="dot"></span>Patterns &amp; trade-offs</div>
+  <div class="nav-section-label">Google ADK</div>
+  <div class="nav-item" data-section="2"><span class="dot"></span>Why Google ADK?</div>
+  <div class="nav-item" data-section="3"><span class="dot"></span>Building in ADK</div>
+  <div class="nav-section-label">Why is this relevant?</div>
+  <div class="nav-item" data-section="4"><span class="dot"></span>Industry practice</div>
+  <div class="nav-section-label">Wrap-up</div>
+  <div class="nav-item" data-section="5"><span class="dot"></span>Reflection</div>
+</nav>
+
+<main class="main">
+
+<!-- 0 -->
+<div class="section active" id="s0">
+  <div class="section-tag tag-blue">Foundations · 1 of 2</div>
+  <h1>What is a graph-based agent workflow?</h1>
+  <p class="subtitle">Why pure prompt loops break down, and how drawing the workflow as an explicit graph fixes them.</p>
+
+  <h2>Why single-loop agents break down</h2>
+  <p>A common starting pattern is one open-ended loop: give a model tools and a system prompt and let it choose every next step. On complex business workflows, Google Cloud engineers call this the <strong>"agentic trap"</strong>. Four problems compound:</p>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>Unpredictable control flow</h4><p>Step order is left to the model, so it may skip a verification check or take a detour.</p></div>
+    <div class="card-sm"><h4>Tokens wasted on code tasks</h4><p>Using a model to check a numeric threshold, format JSON or route obvious cases costs money and time.</p></div>
+    <div class="card-sm"><h4>Attention dilution</h4><p>A 15-step procedure plus unrelated documents in one prompt makes models miss constraints (Week 2).</p></div>
+    <div class="card-sm"><h4>Hard to debug and audit</h4><p>When a free-form loop fails, you can't easily tell which rule broke, or guarantee the same path on retry.</p></div>
+  </div>
+
+  <h2>The fix: separate control from reasoning</h2>
+  <p>A graph workflow models the system as a directed graph of <strong>nodes</strong> (units of work) joined by <strong>edges</strong> (transitions and routing rules). <strong>Control</strong> lives in the graph and in code; <strong>reasoning</strong> happens in focused model calls. Click a node to inspect it.</p>
+
+  <div class="graph" id="refund-graph">
+    <div class="row"><div class="gnode start" data-node="start">START</div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="gnode llm" data-node="intent">Intent agent<small>LLM node</small></div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="gnode route" data-node="router">Policy router<small>Python · returns a route</small></div></div>
+    <div class="arrow">▼ route="auto_deny" &nbsp;·&nbsp; route=["order","risk"] (fan-out)</div>
+    <div class="row"><div class="gnode code" data-node="notice">Policy notice<small>Python · $0</small></div><div class="gnode code" data-node="order">Order lookup<small>Tool / API</small></div><div class="gnode llm" data-node="risk">Risk evaluator<small>LLM node</small></div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="gnode join" data-node="join">JoinNode<small>fan-in</small></div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="gnode hitl" data-node="hitl">Manager approval<small>human-in-the-loop pause</small></div></div>
+    <div class="arrow">▼</div>
+    <div class="row"><div class="gnode llm" data-node="reply">Write reply<small>LLM node · single terminal output</small></div></div>
+    <div class="legend"><span class="pill pill-purple">LLM reasoning</span><span class="pill pill-green">Python / tool ($0)</span><span class="pill pill-amber">Router</span><span class="pill pill-blue">JoinNode</span><span class="pill pill-coral">Human pause</span></div>
+  </div>
+  <div class="inspector" id="inspector">Inspector: click any node above to see whether it runs code or model reasoning.</div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 1 · Classify graph nodes</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ All 5 node roles classified. Language → model; rules and lookups → code; high stakes → human.">
+      <div class="classify-row"><div class="classify-task">Pull the refund reason and urgency out of a rambling 3-paragraph email.</div><select class="classify-select" aria-label="Node 1" data-opts="node" data-answer="llm" data-hint="Messy natural language is where models help."></select></div>
+      <div class="classify-row"><div class="classify-task">Check whether <code>days_since_delivery &lt;= 30</code> and <code>amount &lt; 100</code>.</div><select class="classify-select" aria-label="Node 2" data-opts="node" data-answer="det" data-hint="This is an exact comparison."></select></div>
+      <div class="classify-row"><div class="classify-task">Pause on a $2,500 wire-transfer dispute until a manager signs off.</div><select class="classify-select" aria-label="Node 3" data-opts="node" data-answer="hitl" data-hint="Who has to sign off?"></select></div>
+      <div class="classify-row"><div class="classify-task">Query the SQL orders table by exact <code>order_id</code> and return JSON.</div><select class="classify-select" aria-label="Node 4" data-opts="node" data-answer="det" data-hint="An exact lookup."></select></div>
+      <div class="classify-row"><div class="classify-task">Turn retrieved order facts and policy rules into a polite, reassuring reply.</div><select class="classify-select" aria-label="Node 5" data-opts="node" data-answer="llm" data-hint="Tone and wording are language work."></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq0"></div>
+</div>
+
+<!-- 1 -->
+<div class="section" id="s1">
+  <div class="section-tag tag-blue">Foundations · 2 of 2</div>
+  <h1>Graph patterns, benefits &amp; trade-offs</h1>
+  <p class="subtitle">How graph shapes combine, and when a fixed graph helps versus when it gets in your way.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Pattern</th><th>How it works</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Sequential chain</strong> <code>A → B</code></td><td>Each node processes its input and passes its output to the next: Fetch → Summarize → Validate.</td></tr>
+      <tr><td><strong>Conditional routing</strong></td><td>A <em>deterministic</em> router checks exact fields in Python (no model cost). An <em>agent</em> router uses a model to interpret ambiguous intent, then maps to fixed route keys in the graph.</td></tr>
+      <tr><td><strong>Fan-out &amp; fan-in</strong> (<code>JoinNode</code>)</td><td>Run independent steps at the same time (order lookup + policy check), then wait at a JoinNode that merges every branch's output.</td></tr>
+      <tr><td><strong>Bounded loops &amp; human pauses</strong></td><td>An edge can loop from a verifier back to a generator, as long as you build in an exit condition. Or the graph can pause for human input for minutes or days, then resume.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm" style="border-top:3px solid var(--success);"><h4>Why graphs help</h4><p><strong>Guardrails in code:</strong> business rules live in edges, not prompt luck. <strong>Scoped context:</strong> each node sees only what it needs. <strong>Cost and speed:</strong> Python nodes do formatting, math and API calls at no model cost.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--coral);"><h4>Trade-offs</h4><p><strong>Upfront rigidity:</strong> a static graph assumes you know the process shape in advance. <strong>Open-ended tasks</strong> with unknown step counts fit dynamic, code-driven orchestration better. <strong>Maintenance:</strong> growing routing trees need disciplined state.</p></div>
+  </div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Google Cloud Blog — <a href="https://cloud.google.com/blog/topics/developers-practitioners/graph-workflows-in-adk-everything-you-need-to-know">Graph workflows in ADK: everything you need to know</a>. Focus on the "agentic trap", fan-out/fan-in, human pauses, and static vs dynamic workflows.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq1"></div>
+</div>
+
+<!-- 2 -->
+<div class="section" id="s2">
+  <div class="section-tag tag-green">Google ADK · 1 of 2</div>
+  <h1>Why focus on Google ADK?</h1>
+  <p class="subtitle">LangGraph and others also do agent graphs. Here's why this course uses Google's Agent Development Kit (ADK 2.0+).</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>ADK feature</th><th>What it means in practice</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Mixed node types</strong></td><td>Agents, plain Python functions and <code>JoinNode</code>s all go in the same <code>edges</code> list. A simple Python check doesn't need to be wrapped in a model call.</td></tr>
+      <tr><td><strong>Explicit routes</strong></td><td>A router node returns <code>Event(route="key")</code>, or a list of keys to run several branches. Edges map each key to the next node.</td></tr>
+      <tr><td><strong>Structural checks at build time</strong></td><td>Building a <code>Workflow</code> rejects some broken shapes: a cycle made only of unconditional edges, or more than one terminal node that produces output (a <code>ValueError</code>). It doesn't check that every route key will ever fire, so test your routes.</td></tr>
+      <tr><td><strong>Human input</strong></td><td>A node can <code>yield RequestInput(message=...)</code> to pause the workflow until a person responds.</td></tr>
+      <tr><td><strong>Gemini + dev tooling</strong></td><td>Lines up with the Gemini models and the <code>adk web</code> dev UI you'll use in the lab to run and inspect agents.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Google ADK Docs — <a href="https://adk.dev/graphs/">Graph workflows</a>, plus the linked <a href="https://adk.dev/graphs/routes/" target="_blank" rel="noopener">routes</a> page. Focus on nodes, edges, <code>Workflow</code>, the <code>"START"</code> node, <code>JoinNode</code> and <code>Event(route=...)</code>.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq2"></div>
+</div>
+
+<!-- 3 -->
+<div class="section" id="s3">
+  <div class="section-tag tag-green">Google ADK · 2 of 2</div>
+  <h1>Building graph workflows in ADK</h1>
+  <p class="subtitle">Two foundational patterns, a trace you can step through, then wire your own.</p>
+
+  <h3>Pattern 1: sequential pipeline (model + Python node)</h3>
+  <p>Start at <code>"START"</code>, run a Gemini agent, and hand its text straight to a Python function. No tokens are spent on formatting or validation.</p>
+<pre><span class="k">from</span> google.adk <span class="k">import</span> Agent, Workflow
+
+summarizer = Agent(
+    name=<span class="s">"ticket_summarizer"</span>,
+    model=<span class="s">"gemini-2.5-flash"</span>,
+    instruction=<span class="s">"Summarize the customer's issue in two concise bullet points."</span>,
+)
+
+<span class="k">def</span> <span class="n">format_audit_record</span>(node_input: str) -> dict:
+    clean = node_input.strip()
+    <span class="k">return</span> {<span class="s">"summary"</span>: clean, <span class="s">"char_count"</span>: len(clean), <span class="s">"valid"</span>: len(clean) > 0}
+
+support_pipeline = Workflow(
+    name=<span class="s">"support_triage_seq"</span>,
+    edges=[(<span class="s">"START"</span>, summarizer, format_audit_record)],   <span class="c"># a chain: START → summarizer → format</span>
+)</pre>
+
+  <h3>Pattern 2: routing, fan-out and fan-in</h3>
+  <p>The router returns one route key, or a list of keys to run several branches. The <code>JoinNode</code> waits for every branch, then passes on a record keyed by branch name. Both paths end at <code>send_reply</code>, because ADK allows only <strong>one</strong> terminal node that produces output.</p>
+<pre><span class="k">from</span> google.adk <span class="k">import</span> Event, Workflow
+<span class="k">from</span> google.adk.workflow <span class="k">import</span> JoinNode
+
+<span class="k">def</span> <span class="n">classify_route</span>(node_input: str):
+    <span class="k">if</span> <span class="s">"refund"</span> <span class="k">in</span> node_input.lower():
+        <span class="k">return</span> Event(route=[<span class="s">"order_check"</span>, <span class="s">"policy_check"</span>])   <span class="c"># fan out</span>
+    <span class="k">return</span> Event(route=<span class="s">"general_help"</span>)
+
+<span class="k">def</span> <span class="n">check_order_status</span>(node_input):  <span class="k">return</span> <span class="s">"Order #4821: delivered 3 days ago."</span>
+<span class="k">def</span> <span class="n">check_refund_policy</span>(node_input): <span class="k">return</span> <span class="s">"Policy: eligible (under $100 cap)."</span>
+<span class="k">def</span> <span class="n">general_support</span>(node_input):     <span class="k">return</span> <span class="s">"Routing you to general support."</span>
+<span class="k">def</span> <span class="n">finalize_decision</span>(node_input: dict): <span class="k">return</span> <span class="s">f"Refund decision from {list(node_input)}"</span>
+<span class="k">def</span> <span class="n">send_reply</span>(node_input):          <span class="k">return</span> <span class="s">f"Reply sent: {node_input}"</span>
+
+join_checks = JoinNode(name=<span class="s">"merge_refund_checks"</span>)
+
+refund_workflow = Workflow(
+    name=<span class="s">"refund_router_graph"</span>,
+    edges=[
+        (<span class="s">"START"</span>, classify_route),
+        (classify_route, {
+            <span class="s">"order_check"</span>: check_order_status,
+            <span class="s">"policy_check"</span>: check_refund_policy,
+            <span class="s">"general_help"</span>: general_support,
+        }),
+        (check_order_status, join_checks),
+        (check_refund_policy, join_checks),
+        (join_checks, finalize_decision, send_reply),
+        (general_support, send_reply),
+    ],
+)</pre>
+
+  <h3>Trace simulator</h3>
+  <div class="btn-row">
+    <button class="btn btn-sm" type="button" onclick="runTrace('refund')">Input: "I want a refund for #4821"</button>
+    <button class="btn btn-sm" type="button" onclick="runTrace('shipping')">Input: "Where is my tracking link?"</button>
+  </div>
+  <div class="trace" id="trace">Pick an input to watch refund_router_graph run node by node…</div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 2 · Step 1: order a research-verification graph</h3><span class="status-pill">To do</span></div>
+    <p>Use ↑ / ↓ to put these stages in execution order. Decompose first, run isolated readers in parallel, then check deterministically before the (more expensive) adversarial audit.</p>
+    <ol class="order-list" id="graph-order" data-answer="decomposer,readers,verify,critic" data-success="✓ Decomposer → readers + JoinNode → deterministic citation check → critic." data-hint="Cheap, exact checks come before expensive model checks.">
+      <li class="order-item" data-id="verify"><code>verify_citations()</code> Python check that quotes are verbatim</li>
+      <li class="order-item" data-id="decomposer"><code>decomposer</code> splits a multi-hop question into two sub-queries</li>
+      <li class="order-item" data-id="critic"><code>critic_agent</code> adversarial review of the final answer</li>
+      <li class="order-item" data-id="readers"><code>readers → JoinNode</code> isolated readers fan out, then merge</li>
+    </ol>
+    <button class="btn btn-sm check" type="button" data-for="graph-order">Check order</button>
+    <div class="result" data-for="graph-order"></div>
+
+    <div class="design-check" data-check="router" style="margin-top:1.5rem;">
+      <h3 style="margin-top:0;">Step 2: write an ADK router</h3>
+      <p>Write <code>route_refund(amount: float) -&gt; Event</code> that returns route <code>"hitl_review"</code> when <code>amount &gt; 100</code>, and <code>"auto_approve"</code> otherwise.</p>
+      <textarea id="p7-router" class="code" placeholder="from google.adk import Event&#10;&#10;def route_refund(amount: float) -> Event:&#10;    ..."></textarea>
+      <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Validate router</button>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq3"></div>
+</div>
+
+<!-- 4 -->
+<div class="section" id="s4">
+  <div class="section-tag tag-amber">Why is this relevant?</div>
+  <h1>Practical applications &amp; industry practice</h1>
+  <p class="subtitle">Where graph workflows show up outside class, and how Salesforce uses them in production.</p>
+
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>Customer support &amp; refunds</h4><p>A model parses messy complaints; edges check return windows and send high-value claims to a human.</p></div>
+    <div class="card-sm"><h4>Multi-hop research</h4><p>Decompose, run isolated readers in parallel, join, then check citations in code (Weeks 3 and 9).</p></div>
+    <div class="card-sm"><h4>Finance &amp; compliance</h4><p>Run risk rules in parallel and require approval before anything irreversible.</p></div>
+    <div class="card-sm"><h4>CI triage &amp; repair</h4><p>Parse test logs in code first; start a capped model repair loop only for specific errors.</p></div>
+  </div>
+
+  <h2>Is this still used today?</h2>
+  <p>Yes. Enterprise AI has moved <em>toward</em> graph workflows. Early autonomous demos showed that purely prompt-driven loops struggle to guarantee compliance, follow strict standard operating procedures, or avoid made-up tool calls.</p>
+  <div class="callout callout-info"><strong>Case study: Salesforce Agentforce</strong>Salesforce built Agent Graph to resolve a core enterprise tension: models are probabilistic and great with language, but businesses need deterministic rules and auditability. They call their approach "guided determinism with hybrid reasoning": a designed graph enforces hard policies and step order, while models handle intent, judgment and communication.</div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Salesforce Engineering — <a href="https://engineering.salesforce.com/agentforces-agent-graph-toward-guided-determinism-with-hybrid-reasoning/">Agentforce's Agent Graph: toward guided determinism with hybrid reasoning</a>. Focus on why pure model loops drift from enterprise procedures, and how hybrid reasoning combines graph rules with models.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 3 · Guided-determinism design lab</h3><span class="status-pill">To do</span></div>
+    <p>Diagnose each production failure and pick the graph fix.</p>
+    <div class="mcq" data-quiz="lab1"></div>
+    <div class="mcq" data-quiz="lab2" style="margin-top:1.25rem;"></div>
+    <div class="mcq" data-quiz="lab3" style="margin-top:1.25rem;"></div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq4"></div>
+</div>
+
+<!-- 5 -->
+<div class="section" id="s5">
+  <div class="section-tag tag-purple">Wrap-up</div>
+  <h1>Reflection</h1>
+  <p class="subtitle">Pull together all three parts (at least 30 words each), then submit.</p>
+
+  <label class="field-label" for="p7-reflect1">1. You're building a support bot for a campus club or a small online store. Name one step you'd give to a model node and one you'd write in plain Python, and explain why.</label>
+  <textarea id="p7-reflect1" data-min-words="30"></textarea>
+  <label class="field-label" for="p7-reflect2">2. Compared with one big prompt loop, what's your biggest takeaway about why teams like Google and Salesforce organize agents as graphs?</label>
+  <textarea id="p7-reflect2" data-min-words="30"></textarea>
+
+  <h3>Resources</h3>
+  <div class="resource-links">
+    <a href="https://adk.dev/graphs/" target="_blank" rel="noopener">ADK graph docs ↗</a>
+    <a href="https://adk.dev/graphs/routes/" target="_blank" rel="noopener">ADK routes ↗</a>
+    <a href="https://adk.dev/graphs/human-input/" target="_blank" rel="noopener">ADK human input ↗</a>
+    <a href="https://cloud.google.com/blog/topics/developers-practitioners/graph-workflows-in-adk-everything-you-need-to-know" target="_blank" rel="noopener">Google Cloud: graph workflows ↗</a>
+    <a href="https://engineering.salesforce.com/agentforces-agent-graph-toward-guided-determinism-with-hybrid-reasoning/" target="_blank" rel="noopener">Salesforce Agent Graph ↗</a>
+  </div>
+
+  <div class="submit-box">
+    <h3>Submit Prelab 7</h3>
+    <p style="font-size:14px;margin-bottom:1rem;">The button unlocks once every section and both reflections are complete.</p>
+    <button class="btn btn-primary" id="final-submit-btn" type="button" onclick="submitPrelab()" disabled>Submit Prelab 7 ✓</button>
+    <div id="submit-status" style="margin-top:12px;font-size:14px;display:none;"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const PRELAB_ID = 'prelab-7'
+const PRELAB_LABEL = 'Prelab 7'
+const MAX_SECTION = 5
+const DASHBOARD_MILESTONES = {
+  1: 'foundations',
+  3: 'google-adk',
+  5: 'activities-complete',
+}
+
+const QUIZZES = {
+  mcq0: {
+    q: 'A support agent uses one prompt loop for policy checks, database lookups and replies. Which core failure does a graph workflow prevent?',
+    opts: ['The model forgetting the user\'s language mid-reply', 'Unpredictable control flow and skipped policy steps', 'Needing structured inputs between any two tools', 'Running Python inside a cloud container'],
+    ans: 1,
+    exp: 'Graphs move control flow out of the prompt and into explicit edges, so steps can\'t be skipped or reordered.',
+    hint: 'What does the graph take away from the model?',
+  },
+  mcq1: {
+    q: 'When is a dynamic, code-driven workflow a better choice than a static graph?',
+    opts: ['When you want free Python checks on JSON output', 'When the number of steps can\'t be predicted before runtime', 'When parallel branches must meet at a JoinNode', 'When compliance requires a fixed human approval step'],
+    ans: 1,
+    exp: 'Static graphs work when you can draw the flowchart up front. Tasks whose shape depends on what you discover fit dynamic orchestration better.',
+    hint: 'Which option is about not knowing the shape in advance?',
+  },
+  mcq2: {
+    q: 'A router fans out to two branches, and each branch ends in its own node that returns output. There\'s no JoinNode. What happens when you build the ADK <code>Workflow</code>?',
+    opts: ['ADK asks Gemini at runtime to pick one branch\'s output', 'It fails with a <code>ValueError</code>: a workflow may have at most one terminal node that produces output. Merge the branches with a JoinNode.', 'ADK silently keeps whichever branch finishes first', 'ADK automatically inserts a JoinNode for you'],
+    ans: 1,
+    exp: 'The ADK docs say two or more output-producing terminal nodes raise a ValueError. Fan back in with a JoinNode so the graph ends in one output.',
+    hint: 'Check the routes page of the ADK docs: how many terminal outputs may a workflow have?',
+  },
+  mcq3: {
+    q: 'A router returns <code>Event(route=["a", "b"])</code>, and both "a" and "b" lead to a JoinNode. How do "a" and "b" run?',
+    opts: ['One after the other; "b" only runs if "a" returns None', 'As a retry loop that repeats "a" until "b" approves it', 'Only "a" runs unless a user confirms "b"', 'Both branches run, and the JoinNode waits for both, then passes on their outputs keyed by node name'],
+    ans: 3,
+    exp: 'A list of route keys fans out to every matching branch; the JoinNode is the barrier that waits for all of them.',
+    hint: 'What is a list of routes for?',
+  },
+  mcq4: {
+    q: 'What does Salesforce mean by "guided determinism with hybrid reasoning"?',
+    opts: ['Replacing every model call with if-else trees', 'Combining graph-enforced business rules with model judgment', 'Letting a model rewrite company procedures during live chats', 'Running identical models in parallel and voting'],
+    ans: 1,
+    exp: 'The graph enforces rules and step order; models handle language and judgment.',
+    hint: '"Hybrid" means two kinds of thing working together.',
+  },
+  lab1: {
+    q: '<strong>Scenario 1 · Policy guardrail.</strong> A polite customer talks a prompt-only agent into approving a $1,200 refund, past the $100 self-service cap. Best hybrid fix?',
+    opts: ['Route <code>amount &gt; 100</code> in Python to a human-approval node', 'Repeat the $100 rule in bold capitals in the system prompt', 'Switch to a bigger model without changing the workflow'],
+    ans: 0,
+    exp: 'Prompt rules can be argued around. Enforce hard money limits in an edge router plus a human checkpoint.',
+    hint: 'Which fix can\'t be talked out of?',
+  },
+  lab2: {
+    q: '<strong>Scenario 2 · Mandatory order.</strong> An agent sometimes skips identity verification before reading private billing records. Best hybrid fix?',
+    opts: ['Run verification and billing lookup in parallel', 'Enforce START → Verify → Billing with no edge that bypasses Verify', 'Add an apology message whenever verification is missed'],
+    ans: 1,
+    exp: 'Modeling the prerequisite as directed edges guarantees billing can\'t run before verification.',
+    hint: 'Parallel would make it worse.',
+  },
+  lab3: {
+    q: '<strong>Scenario 3 · Ambiguous language.</strong> Strict keyword matching breaks when frustrated users write slang, typos or indirect descriptions. Best hybrid fix?',
+    opts: ['Replace intake with stricter exact-match regex', 'Remove the graph and use an open-ended ReAct loop', 'Use a model intake node to classify intent, then route in code'],
+    ans: 2,
+    exp: 'Put the model where the ambiguity is (understanding intent), then hand a fixed category to deterministic edges.',
+    hint: 'Use each tool for what it\'s good at.',
+  },
+}
+
+const SELECT_OPTIONS = {
+  node: [['llm', 'LLM agent node'], ['det', 'Deterministic Python / API node'], ['hitl', 'Human-in-the-loop pause']],
+}
+
+// Diagram inspector
+const NODE_INFO = {
+  start: ['START', 'Entry point. The user\'s message becomes the first node\'s input.'],
+  intent: ['Intent agent (LLM)', 'Uses Gemini to turn a messy message into structured fields: intent, order id, amount.'],
+  router: ['Policy router (Python)', 'Reads those fields and returns Event(route=...). No model call, so it\'s free and always the same.'],
+  notice: ['Policy notice (Python)', 'Returns a compliant denial message at no model cost.'],
+  order: ['Order lookup (tool / API)', 'Runs in parallel with the risk evaluator to fetch the order record.'],
+  risk: ['Risk evaluator (LLM)', 'Sees only the policy criteria and this order, with no unrelated context.'],
+  join: ['JoinNode (fan-in)', 'Waits for every parallel branch, then passes on a record keyed by branch name.'],
+  hitl: ['Manager approval (human pause)', 'yield RequestInput(...) pauses the workflow until a person approves, then it resumes.'],
+  reply: ['Write reply (LLM)', 'Writes the customer message from the decided facts. It\'s the single terminal node that produces output.'],
+}
+document.querySelectorAll('.gnode').forEach(n => n.addEventListener('click', () => {
+  document.querySelectorAll('.gnode').forEach(x => x.classList.toggle('sel', x === n))
+  const [t, d] = NODE_INFO[n.dataset.node]
+  document.getElementById('inspector').innerHTML = `<strong>${t}</strong>: ${d}`
+}))
+
+// Trace simulator
+const TRACES = {
+  refund: [
+    '<span class="t">[START]</span> node_input = "I want a refund for #4821"',
+    '<span class="t">[classify_route]</span> matched "refund" → Event(route=["order_check", "policy_check"])',
+    '<span class="t">[fan-out]</span> check_order_status and check_refund_policy run in parallel',
+    '  ├─ check_order_status → "Order #4821: delivered 3 days ago."',
+    '  └─ check_refund_policy → "Policy: eligible (under $100 cap)."',
+    '<span class="t">[merge_refund_checks]</span> JoinNode got both → {check_order_status: …, check_refund_policy: …}',
+    '<span class="t">[finalize_decision]</span> → "Refund decision from [...]"',
+    '<span class="ok">[send_reply]</span> done. 0 model calls in the routing skeleton.',
+  ],
+  shipping: [
+    '<span class="t">[START]</span> node_input = "Where is my tracking link?"',
+    '<span class="t">[classify_route]</span> no "refund" → Event(route="general_help")',
+    '<span class="t">[general_support]</span> → "Routing you to general support."',
+    '<span class="ok">[send_reply]</span> done. The refund branches and JoinNode never ran.',
+  ],
+}
+function runTrace(kind) {
+  const el = document.getElementById('trace')
+  el.innerHTML = ''
+  TRACES[kind].forEach((line, i) => setTimeout(() => { el.innerHTML += (i ? '\n' : '') + line }, i * 280))
+}
+
+const CHECKS = {
+  router() {
+    const code = document.getElementById('p7-router').value
+    const m = []
+    if (!/def\s+route_refund\s*\(\s*amount/.test(code)) m.push('define def route_refund(amount: float)')
+    if (!/amount\s*>\s*100\b|100\s*<\s*amount/.test(code)) m.push('compare amount > 100 (strictly greater)')
+    if (!/Event\([^)]*route\s*=\s*["']hitl_review["']/.test(code)) m.push('return Event(route="hitl_review") for large amounts')
+    if (!/Event\([^)]*route\s*=\s*["']auto_approve["']/.test(code)) m.push('return Event(route="auto_approve") otherwise')
+    if (/generate_content|Agent\(|llm/i.test(code)) m.push('keep it pure Python; no model call needed for a threshold')
+    return m.length ? { ok: false, msg: 'To fix: ' + m.join('; ') + '.' } : { ok: true, msg: '✓ A valid ADK router: a deterministic threshold plus Event(route=...).' }
+  },
+}
+</script>
+<script src="../js/prelab-kit.js"></script>
+<script src="../js/prelab.js"></script>
+<script>
+injectTopNav()
+initAuth()
+</script>
+</body>
+</html>

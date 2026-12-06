@@ -41,9 +41,11 @@ prelabs/              one page per prelab
 quizzes/              one page per quiz
 css/app.css           styles shared by the dashboard, leaderboard and instructor pages
 css/prelab.css        styles shared by every prelab (each prelab keeps its own color theme inline)
+css/prelab-kit.css    component styles for prelabs built on js/prelab-kit.js
 css/quiz.css          styles for every quiz page
 js/client.js          Supabase client, esc(), requireSession(), requireInstructor() and logout()
 js/prelab.js          shared prelab logic: auth, progress saving, activity autosave
+js/prelab-kit.js      section gating for prelabs 2–9: quizzes, readings, activities and Next buttons from markup
 js/quiz.js            shared quiz logic: auth, grading, saving results
 tests/                Node tests (node --test)
 supabase/README.md    the database tables and the security checklist
@@ -54,9 +56,16 @@ supabase/README.md    the database tables and the security checklist
 Some course data is copied into more than one page. `npm test` fails if the
 copies stop matching.
 
-- **New prelab:** add `prelabs/prelabN.html` (copy an existing one), then add it
-  to `PRELAB_CONFIG` in `dashboard.html` and `student-detail.html` and to
-  `PRELAB_TOTALS` in `instructor.html`. The section count is `MAX_SECTION + 1`.
+- **New prelab:** add `prelabs/prelabN.html` (copy one of prelabs 2–9, which use
+  `js/prelab-kit.js`), then add it to `PRELAB_CONFIG` in `dashboard.html` and
+  `student-detail.html`, to `PRELAB_TOTALS` and a column in `instructor.html`, and to
+  `PRELABS` in `tests/course-config.test.js`. The section count is `MAX_SECTION + 1`.
+  Prelab numbers follow course weeks, so there is no Prelab 6.
+- **Gating in kit prelabs:** every quiz (`.mcq[data-quiz]`), reading (`.read-check`
+  with a link), dropdown set, ordering task, written answer (`data-min-words`) or
+  design check inside `<div class="section" id="sN">` must be completed before
+  section N's Next button unlocks. The comment at the top of `js/prelab-kit.js`
+  lists every component. `tests/prelab-kit.test.js` checks the answer keys.
 - **New quiz:** add `quizzes/prelabN-quiz.html`, then copy its questions into
   `QUIZ_QUESTIONS` in `student-detail.html` and add it to `QUIZ_CONFIG` there
   and in `dashboard.html`, plus a column in `instructor.html`.

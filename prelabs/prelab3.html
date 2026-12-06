@@ -3,1439 +3,488 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prelab 3 — GenAI SkillBuilding</title>
-
-
-
+<title>Prelab 3 — Multi-Agent Workflows &amp; Orchestration</title>
 <link rel="stylesheet" href="../css/prelab.css">
+<link rel="stylesheet" href="../css/prelab-kit.css">
 <style>
-  :root {
-    --bg: #f8f7f4;
-    --surface: #ffffff;
-    --surface-2: #f1efe8;
-    --border: rgba(0,0,0,0.1);
-    --border-strong: rgba(0,0,0,0.18);
-    --text: #1a1a18;
-    --text-2: #555550;
-    --text-3: #888780;
-    --accent: #5034c4;
-    --accent-bg: #eeedfe;
-    --accent-border: #afa9ec;
-    --accent-text: #3c3489;
-    --success: #0f6e56;
-    --success-bg: #e1f5ee;
-    --success-border: #9fe1cb;
-    --danger: #993c1d;
-    --danger-bg: #faece7;
-    --warning-bg: #faeeda;
-    --warning-text: #633806;
-    --teal: #1d9e75;
-    --coral: #d85a30;
-    --radius: 8px;
-    --mono: 'Fira Code', 'Courier New', monospace;
-  }
-
-  .sidebar {
-    width: 220px;
-    flex-shrink: 0;
-    background: var(--surface);
-    border-right: 0.5px solid var(--border-strong);
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-    padding: 1.5rem 0;
-  }
-  .nav-item.done .dot { background: var(--success); }
-  .nav-item.active .dot { background: var(--accent); }
-  .progress-bar-wrap { padding: 1rem 1.25rem 0; margin-top: auto; }
-  .progress-label { font-size: 12px; color: var(--text-3); margin-bottom: 6px; display: flex; justify-content: space-between; }
-  .progress-track { height: 4px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.3s; }
-
-  .main { flex: 1; max-width: 760px; margin: 0 auto; padding: 3rem 2.5rem 6rem; }
-  .section { display: none; }
-  .section.active { display: block; }
-  .section-tag {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--accent-text);
-    background: var(--accent-bg);
-    padding: 3px 10px;
-    border-radius: 99px;
-    margin-bottom: 0.75rem;
-    border: 0.5px solid var(--accent-border);
-  }
-  h3 { font-size: 15px; font-weight: 500; margin: 1.5rem 0 0.5rem; color: var(--text); }
-
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1.25rem 0; }
-  .card-sm .icon { font-size: 20px; margin-bottom: 0.5rem; color: var(--accent-text); }
-
-  .callout-tip { background: var(--success-bg); border-color: var(--success); color: var(--success); }
-  .callout-warn { background: var(--warning-bg); border-color: #ba7517; color: var(--warning-text); }
-
-  pre { background: #1e1e1e; color: #d4d4d4; border-radius: 8px; padding: 1rem 1.25rem; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; overflow-x: auto; margin: 1rem 0; }
-
-  .ext-link {
-    display: inline-flex; align-items: center; gap: 5px; color: var(--accent-text); text-decoration: none;
-    font-size: 13.5px; font-weight: 500; padding: 6px 14px; border: 0.5px solid var(--accent-border);
-    border-radius: var(--radius); background: var(--accent-bg); transition: 0.15s; margin: 0.25rem 0.25rem 0.25rem 0; cursor: pointer;
-  }
-  .ext-link:hover { background: var(--accent-border); }
-  .ext-link svg { width: 13px; height: 13px; flex-shrink: 0; }
-
-  .activity { border: 1.5px solid var(--accent-border); border-radius: 12px; overflow: hidden; margin: 1.5rem 0; }
-  .activity-header { background: var(--accent-bg); padding: 0.875rem 1.25rem; display: flex; align-items: center; gap: 10px; }
-  .activity-header .badge { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; background: var(--accent); color: white; padding: 2px 8px; border-radius: 99px; }
-  .activity-header h4 { font-size: 14px; font-weight: 500; color: var(--accent-text); }
-  .activity-body { padding: 1.25rem; }
-
-  .quiz-option.selected { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-text); }
-  .quiz-option.correct { border-color: var(--success); background: var(--success-bg); color: var(--success); }
-  .quiz-option.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
-  .quiz-option .letter { width: 20px; height: 20px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; color: var(--text-3); margin-top: 1px; }
-  .quiz-option.correct .letter { background: var(--success); color: white; }
-  .quiz-option.wrong .letter { background: var(--danger); color: white; }
-  .quiz-option.selected .letter { background: var(--accent); color: white; }
-  .quiz-feedback.correct { background: var(--success-bg); color: var(--success); border: 0.5px solid var(--success-border); }
-  .quiz-feedback.wrong { background: var(--danger-bg); color: var(--danger); border: 0.5px solid #f5c4b3; }
-
-  textarea { width: 100%; border: 0.5px solid var(--border-strong); border-radius: 8px; padding: 0.75rem 1rem; font-size: 14px; font-family: inherit; color: var(--text); background: var(--surface); resize: vertical; min-height: 100px; transition: 0.15s; outline: none; }
-  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
-  textarea::placeholder { color: var(--text-3); }
-
-  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 13.5px; font-weight: 500; cursor: pointer; transition: 0.15s; }
-  .btn:hover { background: var(--surface-2); }
-  .btn:active { transform: scale(0.98); }
-  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
-  .btn-primary:hover { background: #3c3489; }
-  .btn-sm { padding: 5px 12px; font-size: 12.5px; }
-
-  hr { border: none; border-top: 0.5px solid var(--border); margin: 2rem 0; }
-
-  .read-check { display: flex; align-items: center; gap: 10px; padding: 0.75rem 1rem; background: var(--surface-2); border-radius: 8px; margin-top: 1.25rem; cursor: pointer; font-size: 14px; color: var(--text-2); border: 0.5px solid var(--border); user-select: none; transition: 0.15s; }
-  .read-check:hover { background: var(--surface); }
-  .read-check.checked { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
-  .read-check .box { width: 18px; height: 18px; border: 1.5px solid var(--border-strong); border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; }
-  .read-check.checked .box { background: var(--success); border-color: var(--success); color: white; }
-
-  .sort-list { list-style: none; padding: 0; }
-  .sort-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 0.5px solid var(--border-strong); border-radius: 8px; margin-bottom: 8px; cursor: grab; font-size: 14px; color: var(--text-2); transition: 0.15s; user-select: none; }
-  .sort-item:active { cursor: grabbing; opacity: 0.7; }
-  .sort-item .grip { color: var(--text-3); font-size: 16px; }
-  .sort-item.dragging { opacity: 0.4; }
-  .sort-item.over { border-color: var(--accent); background: var(--accent-bg); }
-
-  .nav-buttons { display: flex; gap: 10px; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 0.5px solid var(--border); }
-
-  .skill-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
-  .skill-preview { background: #1e1e1e; color: #d4d4d4; border-radius: 8px; padding: 1rem 1.25rem; font-family: var(--mono); font-size: 12px; line-height: 1.65; min-height: 220px; white-space: pre-wrap; word-break: break-word; }
-  .skill-preview .y { color: #9cdcfe; }
-
-  .checklist-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); cursor: pointer; font-size: 14px; color: var(--text-2); }
-  .checklist-item:last-child { border: none; }
-  .checklist-item.done { text-decoration: line-through; color: var(--text-3); }
-
-  .match-row { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-  .match-term { flex: 1; padding: 8px 12px; background: var(--accent-bg); border: 0.5px solid var(--accent-border); border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--accent-text); }
-  .match-select { flex: 1.5; padding: 8px 12px; border: 0.5px solid var(--border-strong); border-radius: 8px; font-size: 13px; font-family: inherit; color: var(--text); background: var(--surface); outline: none; }
-  .match-select:focus { border-color: var(--accent); }
-  .match-select.correct { border-color: var(--success); background: var(--success-bg); color: var(--success); }
-  .match-select.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
-
-  .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; margin-right: 4px; }
-  .tag-blue { background: #e6f1fb; color: #185fa5; }
-  .tag-teal { background: #e1f5ee; color: #0f6e56; }
-  .tag-coral { background: #faece7; color: #993c1d; }
-
-  /* --- additions for Week 3: sliders + stat cards + reveal grid --- */
-  input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 2px; }
-  .slider-row { margin-bottom: 1.1rem; }
-  .slider-row .slider-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-2); font-family: var(--mono); }
-  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 1rem; }
-  .stat-card { border: 0.5px solid var(--border-strong); border-radius: 10px; padding: 0.9rem 1.1rem; background: var(--surface-2); }
-  .stat-card .stat-label { font-size: 11.5px; color: var(--text-3); margin-bottom: 4px; }
-  .stat-card .stat-value { font-size: 26px; font-weight: 600; color: var(--accent-text); }
-  .stat-card.k .stat-value { color: var(--coral); }
-  .passk-chart { margin-top: 1.1rem; border-top: 0.5px solid var(--border); padding-top: 0.9rem; }
-  .passk-chart svg { width: 100%; height: auto; display: block; }
-  .passk-legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin-bottom: 6px; flex-wrap: wrap; }
-  .passk-legend span::before { content: ''; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: currentColor; }
-  .passk-legend .at { color: var(--accent); }
-  .passk-legend .hat { color: var(--coral); }
-  .passk-legend .p { color: var(--text-3); }
-  .outcome-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 0.5rem; }
-  .outcome-table th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--text-3); padding: 6px 8px; border-bottom: 0.5px solid var(--border-strong); }
-  .outcome-table td { padding: 6px 8px; border-bottom: 0.5px solid var(--border); font-family: var(--mono); font-size: 12.5px; }
-  .outcome-table .trial { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 5px; margin-right: 3px; font-size: 12px; font-weight: 600; }
-  .outcome-table .t-pass { background: var(--success-bg); color: var(--success); }
-  .outcome-table .t-fail { background: var(--danger-bg); color: var(--danger); }
-  .outcome-table .yes { color: var(--success); font-weight: 600; }
-  .outcome-table .no { color: var(--text-3); }
-  .outcome-table tr.only-at td { background: var(--accent-bg); }
-  .outcome-table tr.all-pass td { background: var(--success-bg); }
-  .outcome-table tr.all-fail td { background: var(--danger-bg); }
-  .formula-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 1rem 0; }
-  .formula { border: 0.5px solid var(--border-strong); border-radius: 10px; padding: 0.8rem 1rem; background: var(--surface); font-size: 13px; color: var(--text-2); }
-  .formula code { display: block; font-family: var(--mono); font-size: 15px; color: var(--text); margin: 4px 0 6px; }
-  .scenario-row { border: 0.5px solid var(--border-strong); border-radius: 10px; padding: 0.85rem 1rem; margin-bottom: 10px; background: var(--surface); }
-  .scenario-text { font-size: 13.5px; color: var(--text); margin-bottom: 8px; line-height: 1.5; }
-  .scenario-row .match-select { width: 100%; }
-  .match-why { display: none; font-size: 12.5px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; line-height: 1.5; }
-  .match-why.ok { background: var(--success-bg); color: var(--success); }
-  .match-why.hint { background: var(--danger-bg); color: var(--danger); }
-  @media (max-width: 640px) { .formula-row { grid-template-columns: 1fr; } }
-  .reveal-card { cursor: pointer; }
-  .reveal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 1rem 0; }
-  @media (max-width: 700px) { .reveal-grid { grid-template-columns: 1fr; } }
-  .pareto-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; margin: 1rem 0; }
-  .pareto-table th { padding: 8px; font-weight: 500; color: var(--text-2); font-size: 12px; }
-  .pareto-table td { padding: 8px; border-top: 0.5px solid var(--border); }
-  .pareto-table td:first-child { text-align: left; font-weight: 500; color: var(--text); }
-  .pareto-win { background: var(--success-bg); color: var(--success); font-weight: 600; }
-  .pareto-lose { background: var(--danger-bg); color: var(--danger); font-weight: 600; }
-  .trace-line { font-family: var(--mono); font-size: 12px; color: var(--text-2); padding: 3px 0; }
-  .trace-flag { background: var(--danger-bg); color: var(--danger); border-radius: 6px; padding: 6px 8px; margin: 3px 0; }
-
-
-  /* --- flip cards --- */
-  .flip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 1.25rem 0; }
-  .flip-card { perspective: 1200px; cursor: pointer; min-height: 168px; }
-  .flip-card-inner { position: relative; width: 100%; height: 100%; min-height: 168px; transition: transform 0.5s; transform-style: preserve-3d; }
-  .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
-  .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 12px; border: 0.5px solid var(--border-strong); background: var(--surface); padding: 0.9rem 1.1rem; display: flex; flex-direction: column; justify-content: center; }
-  .flip-face .icon { font-size: 19px; margin-bottom: 0.4rem; }
-  .flip-face h4 { font-size: 13.5px; font-weight: 500; margin-bottom: 0.2rem; }
-  .flip-face p { font-size: 12.5px; color: var(--text-2); margin: 0; }
-  .flip-back { transform: rotateY(180deg); background: var(--accent-bg); border-color: var(--accent-border); }
-  .flip-back p, .flip-back .verdict { font-size: 12.5px; color: var(--accent-text); margin: 0; }
-  .flip-back.verdict-bad { background: var(--danger-bg); border-color: #f5c4b3; }
-  .flip-back.verdict-bad p { color: var(--danger); }
-  .flip-back.verdict-good { background: var(--success-bg); border-color: var(--success-border); }
-  .flip-back.verdict-good p { color: var(--success); }
-  .flip-hint { font-size: 10px; color: var(--text-3); text-align: center; margin-top: 5px; }
-
-  /* --- gating / locking --- */
-  .btn[disabled] { opacity: 0.4; cursor: not-allowed; }
-  .btn[disabled]:hover { background: var(--surface); }
-  .nav-item.locked { opacity: 0.45; }
-  .shake { animation: shake 0.35s; }
-  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-  .section-hint { font-size: 12.5px; color: var(--text-3); margin-top: 0.5rem; font-style: italic; }
-
-  /* --- instructor dashboard --- */
-  #instructor-panel table th, #instructor-panel table td { text-align: left; }
-
-  @media (max-width: 700px) {
-    .sidebar { display: none; }
-    .main { padding: 1.5rem 1.25rem; }
-  }
+  :root { --accent:#5034c4; --accent-bg:#eeedfe; --accent-border:#afa9ec; --accent-text:#3c3489; }
+  .topo{font-family:var(--mono);font-size:12px;line-height:1.9;white-space:pre;overflow-x:auto;background:var(--surface);border:.5px solid var(--border-strong);border-radius:12px;padding:1rem 1.25rem;margin:1rem 0;color:var(--text-2);}
+  .topo b{color:var(--accent-text);font-weight:600;}
 </style>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-  <script src="../js/client.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../js/client.js"></script>
 </head>
 <body>
 <div class="app">
-
-<nav class="sidebar" role="navigation" aria-label="Prelab sections">
+<nav class="sidebar">
   <div class="sidebar-logo">
     <div class="label">Week 3 · Prelab</div>
-    <h2>Evaluating & Optimizing Skills</h2>
+    <h2>Multi-Agent Workflows &amp; Orchestration</h2>
   </div>
-
-  <div class="nav-section-label">Foundations</div>
-  <div class="nav-item active" data-section="0"><span class="dot"></span>Why evaluate at all?</div>
-  <div class="nav-item" data-section="1"><span class="dot"></span>Two jobs for an eval suite</div>
-  <div class="nav-item" data-section="2"><span class="dot"></span>Grading methods</div>
-
-  <div class="nav-section-label">Deep Dive</div>
-  <div class="nav-item" data-section="3"><span class="dot"></span>Deterministic checks</div>
-  <div class="nav-item" data-section="4"><span class="dot"></span>LLM-as-a-judge</div>
-  <div class="nav-item" data-section="5"><span class="dot"></span>GEPA / optimizer</div>
-
-  <div class="nav-section-label">Best Practices</div>
-  <div class="nav-item" data-section="6"><span class="dot"></span>Observability &amp; tools</div>
-  <div class="nav-item" data-section="7"><span class="dot"></span>Watch-outs</div>
-
-  <div class="nav-section-label">Activities</div>
-  <div class="nav-item" data-section="8"><span class="dot"></span>Build a test suite</div>
-  <div class="nav-item" data-section="9"><span class="dot"></span>Checklist & reflection</div>
-
-  <div class="progress-bar-wrap">
-    <div class="progress-label"><span>Progress</span><span id="prog-pct">0%</span></div>
-    <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width: 0%"></div></div>
-  </div>
+  <div class="nav-section-label">Module 1 · Foundations</div>
+  <div class="nav-item active" data-section="0"><span class="dot"></span>Core vocabulary</div>
+  <div class="nav-item" data-section="1"><span class="dot"></span>Topologies</div>
+  <div class="nav-item" data-section="2"><span class="dot"></span>State &amp; isolation</div>
+  <div class="nav-section-label">Module 2 · Trade-offs</div>
+  <div class="nav-item" data-section="3"><span class="dot"></span>Why multi-agent?</div>
+  <div class="nav-item" data-section="4"><span class="dot"></span>Costs</div>
+  <div class="nav-item" data-section="5"><span class="dot"></span>When NOT to</div>
+  <div class="nav-section-label">Module 3 · Best practices</div>
+  <div class="nav-item" data-section="6"><span class="dot"></span>Roles &amp; escape hatches</div>
+  <div class="nav-item" data-section="7"><span class="dot"></span>Typed handoffs</div>
+  <div class="nav-item" data-section="8"><span class="dot"></span>Two-level evaluation</div>
+  <div class="nav-section-label">Module 4 · Activities</div>
+  <div class="nav-item" data-section="9"><span class="dot"></span>Activity: Design a pipeline</div>
+  <div class="nav-item" data-section="10"><span class="dot"></span>Activity: Add a verifier</div>
+  <div class="nav-item" data-section="11"><span class="dot"></span>Reflection</div>
 </nav>
 
 <main class="main">
 
-<!-- 0: Why evaluate at all -->
+<!-- 0 · 1.1 -->
 <div class="section active" id="s0">
-  <div class="section-tag">Foundations · 1 of 3</div>
-  <h1>Why evaluate at all?</h1>
-  <p class="subtitle">A skill is only as good as its ability to be checked. Before you can improve a skill, you need precise words for the pieces of a check — "test case" alone isn't enough.</p>
+  <div class="section-tag tag-purple">Module 1 · 1 of 3</div>
+  <h1>Core vocabulary &amp; multi-agent anatomy</h1>
+  <p class="subtitle">Week 2 found the single-agent ceiling. This week you split the work across specialized agents.</p>
 
-  <p>You already know the basic building block: a <strong>test case</strong> is an input, an expected behavior, and a pass/fail condition. That's correct — but the field uses more specific words for what happens when you actually run one, and those words matter once you're running many test cases across many runs.</p>
+  <p>"Multi-agent system" often brings to mind bots chatting freely in a room. In real software it's much more structured: <strong>your Python host orchestrates several separate model calls</strong>, each with its own focused system prompt, its own slice of the input, and its own typed output, to solve a task one prompt can't handle well.</p>
+  <p>Three building blocks show up in every framework, whether you use the raw Google GenAI SDK, Google ADK, LangGraph or the OpenAI Agents SDK:</p>
 
-  <p style="font-size:13px; color:var(--text-3);">Click each card to flip it.</p>
-  <div class="flip-grid">
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">🗂️</div><h4>Task</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>A single test with a defined input and success criteria. "Plan a 3-day trip under $900."</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">🎲</div><h4>Trial</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>One attempt at a task. Outputs vary run to run — one trial alone isn't enough to trust.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">⚖️</div><h4>Grader</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>The scoring logic for part of an output. One task can have several graders.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">📜</div><h4>Transcript</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>The full record of a trial — every tool call, every step — not just the final answer.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">✅</div><h4>Outcome</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>The real end state. If the output says "booked," the outcome is whether a booking exists.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div class="icon">🏗️</div><h4>Harness</h4><p>Click to see the definition</p></div>
-        <div class="flip-face flip-back"><p>The infrastructure that runs tasks, records trials, applies graders, and aggregates a score.</p></div>
-      </div>
-    </div>
-  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Building block</th><th>Job</th><th>How Python hosts it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Supervisor</strong> (orchestrator)</td><td>Breaks a broad request into small subtasks, sends each to a specialist, and combines the results.</td><td>A first call that returns a structured plan (e.g. <code>sub_queries: list[str]</code>) plus Python routing logic.</td></tr>
+      <tr><td><strong>Worker / subagent</strong></td><td>Does one narrow job (e.g. read one slice of documents, draft SQL) without seeing unrelated work.</td><td>Its own <code>generate_content()</code> call with a task-specific <code>system_instruction</code> and narrow <code>contents</code>.</td></tr>
+      <tr><td><strong>Handoff</strong></td><td>Passes control and validated data from one stage to the next across a clean boundary.</td><td>Read typed fields from agent A's Pydantic object; put them into agent B's input.</td></tr>
+    </tbody>
+  </table></div>
 
-  <div class="callout callout-info">
-    <strong>Why this matters</strong>
-    "The skill failed" is vague. "Trial 3 of task 7 failed the budget grader because the transcript shows a stale currency-conversion tool call" is something you can actually act on.
-  </div>
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Anthropic — <a href="https://www.anthropic.com/engineering/building-effective-agents">Building Effective Agents</a>. Re-read it, this time focusing on the "Workflow: Orchestrator-workers" section.</span></div>
 
-  <h2>Match the definition to the term</h2>
-  <p style="font-size:14px;">Each row describes one of the words above. Pick the term it matches.</p>
-
-  <div id="match-rows-0">
-    <div class="match-row">
-      <div class="match-term">The full record of every tool call and reasoning step in one run — not just the final answer</div>
-      <select class="match-select" data-answer="transcript" onchange="checkMatch(this,'match-result-0')">
-        <option value="">— choose —</option>
-        <option value="task">Task</option><option value="trial">Trial</option><option value="grader">Grader</option>
-        <option value="transcript">Transcript</option><option value="outcome">Outcome</option>
-      </select>
-    </div>
-    <div class="match-row">
-      <div class="match-term">One attempt at a task — you need several since outputs vary</div>
-      <select class="match-select" data-answer="trial" onchange="checkMatch(this,'match-result-0')">
-        <option value="">— choose —</option>
-        <option value="task">Task</option><option value="trial">Trial</option><option value="grader">Grader</option>
-        <option value="transcript">Transcript</option><option value="outcome">Outcome</option>
-      </select>
-    </div>
-    <div class="match-row">
-      <div class="match-term">The scoring logic used to check part of an output</div>
-      <select class="match-select" data-answer="grader" onchange="checkMatch(this,'match-result-0')">
-        <option value="">— choose —</option>
-        <option value="task">Task</option><option value="trial">Trial</option><option value="grader">Grader</option>
-        <option value="transcript">Transcript</option><option value="outcome">Outcome</option>
-      </select>
-    </div>
-    <div class="match-row">
-      <div class="match-term">The real end state, not what the output claims happened</div>
-      <select class="match-select" data-answer="outcome" onchange="checkMatch(this,'match-result-0')">
-        <option value="">— choose —</option>
-        <option value="task">Task</option><option value="trial">Trial</option><option value="grader">Grader</option>
-        <option value="transcript">Transcript</option><option value="outcome">Outcome</option>
-      </select>
-    </div>
-    <div class="match-row">
-      <div class="match-term">A single test with a defined input and success criteria</div>
-      <select class="match-select" data-answer="task" onchange="checkMatch(this,'match-result-0')">
-        <option value="">— choose —</option>
-        <option value="task">Task</option><option value="trial">Trial</option><option value="grader">Grader</option>
-        <option value="transcript">Transcript</option><option value="outcome">Outcome</option>
-      </select>
-    </div>
-  </div>
-  <div id="match-result-0" style="display:none; margin-top:0.75rem;" class="callout callout-tip">All correct! You've got the vocabulary down.</div>
-
-  <h2>Required reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off — the checkbox won't tick until you've opened it.</p>
-  <div class="read-check" id="rc0a" onclick="toggleRead('rc0a')">
-    <div class="box" id="rc0a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Demystifying Evals for AI Agents (Anthropic)</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: task/trial/grader/transcript vocabulary, and how a harness fits together</div>
-    </div>
-    <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc0a')">Open ↗</a>
-  </div>
-
-  <div class="nav-buttons">
-    <button class="btn btn-primary" id="next-0" onclick="goTo(1)">Next: Two jobs for an eval suite →</button>
-  </div>
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q11"></div>
 </div>
 
-<!-- 1: Capability vs regression + pass@k -->
+<!-- 1 · 1.2 -->
 <div class="section" id="s1">
-  <div class="section-tag">Foundations · 2 of 3</div>
-  <h1>Two jobs for an eval suite</h1>
-  <p class="subtitle">The same skill needs two different kinds of eval, asking opposite questions — and expecting opposite pass rates.</p>
+  <div class="section-tag tag-purple">Module 1 · 2 of 3</div>
+  <h1>Orchestration patterns &amp; topologies</h1>
+  <p class="subtitle">Pick the coordination shape from the task's dependencies and how much checking it needs.</p>
 
-  <div class="card-grid" style="grid-template-columns: 1fr 1fr;">
-    <div class="card-sm" style="border-top:3px solid var(--coral);">
-      <h4>Capability eval</h4>
-      <p><strong>Asks:</strong> "What can this skill do well?" Deliberately hard tasks. Should <strong>start low</strong> — that's the hill you're climbing, not a failure.</p>
+<div class="topo"><b>1. Sequential pipeline</b>     [Extractor] ──► [Normalizer] ──► [Summarizer]
+
+<b>2. Supervisor fan-out/in</b>  [Supervisor] ──┬──► [Worker A] ──┬──► [Synthesizer]
+                                         └──► [Worker B] ──┘
+
+<b>3. Evaluator–optimizer</b>    [Generator] ──► [Critic] ──(reject + notes)──► [Generator]
+
+<b>4. Peer debate</b>            [Agent 1] ◄──── multi-turn critique ────► [Agent 2]</div>
+
+  <p>In the first three, a <strong>Python controller decides who runs when</strong> and caps the number of steps. In peer collaboration, agents exchange open-ended messages until they agree. That's more flexible for brainstorming, but the number of turns, and so the token cost, is hard to predict.</p>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Wu et al. — <a href="https://arxiv.org/abs/2308.08155">AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation</a> (2023). Read Sections 1–2: conversable agents and conversation programming.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Name the topology</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ All four topologies identified.">
+      <div class="classify-row"><div class="classify-task">A coordinator splits a market-research question into three sub-questions, sends each to a specialist with its own data, and merges their reports.</div><select class="classify-select" aria-label="Topology 1" data-opts="topo" data-answer="fan" data-hint="One splits, many work, one merges."></select></div>
+      <div class="classify-row"><div class="classify-task">A code-writer agent drafts a migration script; a separate security-auditor agent checks it for SQL injection and sends rejection notes back for revision.</div><select class="classify-select" aria-label="Topology 2" data-opts="topo" data-answer="eval" data-hint="One produces, another judges and sends it back."></select></div>
+      <div class="classify-row"><div class="classify-task">Two policy-analyst agents argue for competing readings of a regulation, critique each other for three rounds, then vote.</div><select class="classify-select" aria-label="Topology 3" data-opts="topo" data-answer="debate" data-hint="Equals, going back and forth."></select></div>
+      <div class="classify-row"><div class="classify-task">Output moves one way only: OCR cleaner → entity linker → JSON exporter, with no branches or loops.</div><select class="classify-select" aria-label="Topology 4" data-opts="topo" data-answer="seq" data-hint="A straight line."></select></div>
+      <div class="result"></div>
     </div>
-    <div class="card-sm" style="border-top:3px solid var(--teal);">
-      <h4>Regression eval</h4>
-      <p><strong>Asks:</strong> "Does it still do what it used to?" Tasks it already solves. Should sit <strong>near 100%</strong> — a drop means something broke.</p>
-    </div>
-  </div>
-
-  <div class="callout callout-warn">
-    <strong>A common mix-up</strong>
-    A low score on a capability eval is expected progress. A low score on a regression eval is a bug. Mixing the two into one number hides which one you're looking at.
-  </div>
-
-  <h2>pass@k vs. pass^k</h2>
-  <p>Outputs vary run to run, so "did it pass?" is really a question about probability across trials — and there are two very different ways to report it.</p>
-  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
-    <div class="card-sm"><h4>pass@k</h4><p>At least <strong>one</strong> success in k tries. Rises toward 100% as k grows. Use when one success is enough.</p></div>
-    <div class="card-sm"><h4>pass^k</h4><p><strong>Every</strong> one of k tries succeeds. Falls toward 0% as k grows. Use when the skill must be reliable every single time.</p></div>
-  </div>
-
-  <h3>How they relate</h3>
-  <p>Both numbers come from the <strong>same</strong> per-trial success rate <em>p</em>. They just ask different questions about the same k runs. Say a skill passes 75% of the time (p = 0.75) and you run it k = 3 times. There are 8 possible outcomes:</p>
-  <div class="card" style="padding:0.5rem 0.75rem; overflow-x:auto;">
-    <table class="outcome-table">
-      <thead><tr><th>Run 1 · 2 · 3</th><th>Probability</th><th>Counts for pass@3?</th><th>Counts for pass^3?</th></tr></thead>
-      <tbody id="outcome-body"></tbody>
-    </table>
-  </div>
-  <p style="font-size:13px; color:var(--text-3); margin-top:6px;">Green row = the only outcome pass^3 accepts. Red row = the only outcome pass@3 rejects. Purple rows = pass@3 accepts them but pass^3 doesn't, and that's the gap between the two numbers.</p>
-
-  <div class="formula-row">
-    <div class="formula"><strong>pass^k</strong> = all k runs pass<code>p<sup>k</sup></code>0.75 × 0.75 × 0.75 = <strong>42.2%</strong></div>
-    <div class="formula"><strong>pass@k</strong> = not every run failed<code>1 − (1 − p)<sup>k</sup></code>1 − (0.25 × 0.25 × 0.25) = <strong>98.4%</strong></div>
-  </div>
-
-  <div class="callout callout-info">
-    <strong>Three things to notice</strong>
-    1. At <b>k = 1</b> they're identical. Both equal p, because one run either passed or didn't.<br>
-    2. As k grows they <b>split apart</b>. pass@k climbs toward 100% (more chances for one success), while pass^k drops toward 0% (more chances for one failure).<br>
-    3. pass^k is always <b>≤ p ≤</b> pass@k. The same skill can look great or shaky depending on which one you report, so always say which one you mean.
-  </div>
-
-  <h3>Try it — drag the sliders</h3>
-  <div class="card">
-    <div class="slider-row">
-      <div class="slider-label"><span>per-trial success rate (p)</span><span id="pval">75%</span></div>
-      <input type="range" id="pslider" min="1" max="99" value="75" oninput="updatePassK()">
-    </div>
-    <div class="slider-row" style="margin-bottom:0;">
-      <div class="slider-label"><span>number of trials (k)</span><span id="kval">3</span></div>
-      <input type="range" id="kslider" min="1" max="10" value="3" oninput="updatePassK()">
-    </div>
-    <div class="stat-grid">
-      <div class="stat-card"><div class="stat-label">pass@k — at least one success</div><div class="stat-value" id="passatk">95.3%</div></div>
-      <div class="stat-card k"><div class="stat-label">pass^k — all k succeed</div><div class="stat-value" id="passhatk">42.2%</div></div>
-    </div>
-    <div class="passk-chart">
-      <div class="passk-legend"><span class="at">pass@k</span><span class="hat">pass^k</span><span class="p">p (single run)</span></div>
-      <svg id="passk-svg" viewBox="0 0 560 230" role="img" aria-label="pass@k and pass^k plotted against k"></svg>
-      <p style="font-size:12.5px; color:var(--text-3); margin-top:6px;">Both lines start at the same point (k = 1) and fan out. Move p and watch how fast the coral line falls, even for a skill that's right most of the time.</p>
-    </div>
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc1a" onclick="toggleRead('rc1a')">
-    <div class="box" id="rc1a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Evaluating Large Language Models Trained on Code (Chen et al.)</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: Section 2.1 — where pass@k is defined, and why it beats simple match-based scoring</div>
-    </div>
-    <a href="https://arxiv.org/abs/2107.03374" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc1a')">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q1"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(0)">← Back</button>
-    <button class="btn btn-primary" id="next-1" onclick="goTo(2)">Next: Grading methods →</button>
   </div>
 </div>
 
-<!-- 2: Grading methods -->
+<!-- 2 · 1.3 -->
 <div class="section" id="s2">
-  <div class="section-tag">Foundations · 3 of 3</div>
-  <h1>Grading methods — code, model, or human</h1>
-  <p class="subtitle">"Manual vs. automated" is the beginner version. Real eval suites mix three kinds of graders, each with a different failure mode.</p>
+  <div class="section-tag tag-purple">Module 1 · 3 of 3</div>
+  <h1>Communication, state &amp; context isolation</h1>
+  <p class="subtitle">The most important design decision: what goes into each agent's context window?</p>
 
-  <p style="font-size:13px; color:var(--text-3);">Click each card to flip it.</p>
-  <div class="flip-grid" style="grid-template-columns: 1fr 1fr 1fr;">
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front" style="border-top:3px solid var(--accent);"><h4>Code-based</h4><p>Click for pros/cons</p></div>
-        <div class="flip-face flip-back"><p>Regex, unit tests, static analysis. Fast, cheap, objective. Brittle to valid variation it wasn't written for.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front" style="border-top:3px solid var(--teal);"><h4>Model-based</h4><p>Click for pros/cons</p></div>
-        <div class="flip-face flip-back"><p>Rubric scoring, pairwise comparison. Flexible, scales to open-ended output. Needs calibration against humans.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" onclick="this.classList.toggle('flipped')">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front" style="border-top:3px solid var(--coral);"><h4>Human</h4><p>Click for pros/cons</p></div>
-        <div class="flip-face flip-back"><p>SME review, crowdsourced judgment. The gold standard. Doesn't scale, expensive, slow.</p></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="callout callout-info">
-    <strong>Grade the outcome, not the exact steps</strong>
-    Agents often find valid paths you didn't anticipate. Checking whether the right thing happened is usually more robust than checking whether it happened in the exact sequence you expected.
-  </div>
-
-  <h2>Pick the best grader for each situation</h2>
-  <p style="font-size:14px;">Each scenario has a best fit, and a couple include a trap. Think about <strong>cost, scale, and what's actually being checked</strong> before you pick. A wrong answer gets you a hint.</p>
-  <div id="match-rows-2">
-    <div class="scenario-row">
-      <div class="scenario-text">A skill turns meeting notes into JSON for your calendar app. You need to check, on all 300 test cases, that the output parses and has <code>title</code>, <code>start</code>, and <code>attendees</code> fields.</div>
-      <select class="match-select" data-answer="code" data-why="Whether the output parses and has the right fields is a yes/no fact. A JSON parser plus a field check is free, instant, and never wrong. Paying a model to judge this would only add a new way for grading to go wrong." data-hint="Is there anything to judge here, or can a short script answer it for sure?" onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-    <div class="scenario-row">
-      <div class="scenario-text">A support-reply skill is re-run nightly on 500 tickets. You want to score each reply 1–5 on whether it acknowledges the customer's frustration before offering a fix.</div>
-      <select class="match-select" data-answer="model" data-why="“Acknowledges frustration” is open-ended, and the wording can vary a lot. 500 replies every night is too many for people to read. A model judge with a clear rubric is the right fit, as long as you check it against human scores now and then." data-hint="Think about the volume (500 a night) and whether a regex could ever catch all the ways to acknowledge frustration." onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-    <div class="scenario-row">
-      <div class="scenario-text">Your model judge and your team disagree on about 30% of “helpfulness” scores. Before you change the judge's rubric, you need a trusted set of correct labels.</div>
-      <select class="match-select" data-answer="human" data-why="You can't calibrate a judge against itself. A small set labeled by experts (humans) becomes the reference that you tune the model judge's rubric against." data-hint="If the judge is the thing you don't trust yet, what can you check it against?" onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-    <div class="scenario-row">
-      <div class="scenario-text">A booking agent should reserve a flight. Sometimes it searches first, sometimes it uses a cached fare, sometimes it asks a clarifying question. You want to know if the booking actually happened.</div>
-      <select class="match-select" data-answer="code" data-why="Grade the outcome, not the steps. Check whether a matching booking record now exists in the database. That's deterministic and doesn't care which valid path the agent took." data-hint="Trap: the path varies, but does the end state? What could you check directly?" onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-    <div class="scenario-row">
-      <div class="scenario-text">You rewrote a summarization skill and want to know if v2's summaries are more faithful to the source than v1's, across 200 articles.</div>
-      <select class="match-select" data-answer="model" data-why="Pairwise comparison (“which of A or B is more faithful?”) is a classic model-graded setup. Faithfulness can't be checked by string matching, and 200 side-by-side pairs is too many for people to review on every iteration." data-hint="Faithfulness is a judgment call, and there are 200 pairs. Which grader handles judgment at scale?" onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-    <div class="scenario-row">
-      <div class="scenario-text">A medication-reminder skill is about to launch. Before release, you need someone to confirm that its dosage-timing advice is clinically safe.</div>
-      <select class="match-select" data-answer="human" data-why="When a wrong answer could hurt someone and correctness takes expert knowledge, a subject-matter expert (here, a clinician) has to sign off. Automated graders can help with screening, but they can't be the final check." data-hint="Ask: who is qualified to say “this is safe,” and what does a mistake cost?" onchange="checkMatch(this,'match-result-2')">
-        <option value="">— choose a grader —</option><option value="code">Code-based</option><option value="model">Model-based</option><option value="human">Human</option>
-      </select>
-      <div class="match-why"></div>
-    </div>
-  </div>
-  <div id="match-result-2" style="display:none; margin-top:0.75rem;" class="callout callout-tip">All correct! You picked graders based on what's being checked, not just on what they're called.</div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc2a" onclick="toggleRead('rc2a')">
-    <div class="box" id="rc2a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">OpenAI Evals — framework README</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: the difference between exact-match, model-graded, and custom eval templates</div>
-    </div>
-    <a href="https://github.com/openai/evals" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc2a')">Open ↗</a>
-  </div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(1)">← Back</button>
-    <button class="btn btn-primary" id="next-2" onclick="goTo(3)">Next: Deterministic checks →</button>
-  </div>
-</div>
-
-<!-- 3: Deterministic checks -->
-<div class="section" id="s3">
-  <div class="section-tag">Deep Dive · 1 of 3</div>
-  <h1>Deterministic checks</h1>
-  <p class="subtitle">When a check has a concrete, computable answer, use it — it removes an entire category of grading mistake.</p>
-
-  <p>Deterministic evals are for exactly the things that don't need judgment: is a turn cap being upheld, does a required field exist, does a number fall in range. Reach for these whenever you can — LLMs can make mistakes, and it's more reliable to compute an answer than to ask a model to judge one.</p>
-
-  <pre><span class="k">def</span> check_turn_cap(transcript, max_turns=<span class="n">5</span>):
-    <span class="k">return</span> len(transcript) &lt;= max_turns</pre>
-
-  <p>No ambiguity, no judgment call — just count and compare. Click each transcript below to run the check.</p>
-
-  <div class="flip-grid" id="s3-flips">
-    <div class="flip-card" data-flip="chk0" onclick="flipAndTrack(this,'chk0',3)">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div style="font-size:12px; color:var(--text-3); margin-bottom:6px;">4-turn transcript</div><code style="font-size:11.5px; background:none; padding:0;">check_turn_cap(t, max_turns=5)</code></div>
-        <div class="flip-face flip-back verdict-good"><p>✓ True — 4 ≤ 5, within cap</p></div>
-      </div>
-    </div>
-    <div class="flip-card" data-flip="chk1" onclick="flipAndTrack(this,'chk1',3)">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div style="font-size:12px; color:var(--text-3); margin-bottom:6px;">5-turn transcript</div><code style="font-size:11.5px; background:none; padding:0;">check_turn_cap(t, max_turns=5)</code></div>
-        <div class="flip-face flip-back verdict-good"><p>✓ True — 5 ≤ 5. Boundary case: &lt;= includes the cap itself.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" data-flip="chk2" onclick="flipAndTrack(this,'chk2',3)">
-      <div class="flip-card-inner">
-        <div class="flip-face flip-front"><div style="font-size:12px; color:var(--text-3); margin-bottom:6px;">7-turn transcript</div><code style="font-size:11.5px; background:none; padding:0;">check_turn_cap(t, max_turns=5)</code></div>
-        <div class="flip-face flip-back verdict-bad"><p>✗ False — 7 &gt; 5, exceeded the cap by 2 turns</p></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="callout callout-tip">
-    <strong>Rule of thumb</strong>
-    If you can write the check as code without a model in the loop, do that first. Save LLM-as-a-judge for the things that genuinely need judgment.
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc3a" onclick="toggleRead('rc3a')">
-    <div class="box" id="rc3a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Demystifying Evals for AI Agents (revisit)</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: the "graders" section specifically — how code-based checks are structured and combined with others</div>
-    </div>
-    <a href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc3a')">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q3"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(2)">← Back</button>
-    <button class="btn btn-primary" id="next-3" onclick="goTo(4)">Next: LLM-as-a-judge →</button>
-  </div>
-</div>
-
-<!-- 4: LLM-as-a-judge -->
-<div class="section" id="s4">
-  <div class="section-tag">Deep Dive · 2 of 3</div>
-  <h1>LLM-as-a-judge</h1>
-  <p class="subtitle">Using a model to score outputs against a rubric instead of a human grading every run. Powerful — and easy to trust more than it deserves.</p>
-
-  <h2>Why it's worth using</h2>
-  <p>It scales to many test cases and iterations, and can be more consistent than ad hoc human grading. It's the same "evaluation dimensions" thinking from prompt rubrics, now automated.</p>
-
-  <h2>Two ways to run it</h2>
   <div class="card-grid" style="grid-template-columns:1fr 1fr;">
-    <div class="card-sm"><h4>On a transcript</h4><p>Grade a recorded run after the fact — cheaper, repeatable, good for regression checks.</p></div>
-    <div class="card-sm"><h4>In a live simulation</h4><p>Grade the skill as it runs, sometimes interacting with it — closer to production, more expensive.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--coral);"><h4>Shared state (append-only history)</h4><p>Every agent appends its full reasoning and tool output to one shared <code>messages</code> list. Easy to build, but tokens grow fast, and downstream agents get distracted by upstream chatter and irrelevant documents: Week 2's attention dilution, again.</p></div>
+    <div class="card-sm" style="border-top:3px solid var(--green);"><h4>Context isolation (scoped payloads)</h4><p>Your orchestrator builds a fresh, minimal <code>contents</code> for every worker. Worker A sees only sub-question A and documents 1–3; it never sees worker B's documents or the supervisor's reasoning.</p></div>
   </div>
 
-  <div class="callout callout-warn">
-    <strong>Failure modes to watch for</strong>
-    Judge bias (favors verbose, confident-sounding answers over correct ones) · vague rubrics that produce inconsistent scores · the judge model itself needing validation against human judgment.
+<pre><span class="c"># Context isolation: each worker gets a clean, scoped payload</span>
+worker_a_out = call_worker(sub_query=plan.hop_1, candidate_docs=docs_slice_a)
+worker_b_out = call_worker(sub_query=plan.hop_2, candidate_docs=docs_slice_b)
+
+<span class="c"># The synthesizer gets ONLY the extracted, structured facts, never the raw noisy documents</span>
+final_answer = call_synthesizer(question=user_query, facts=[worker_a_out, worker_b_out])</pre>
+
+  <div class="callout callout-warn"><strong>Isolation has a price</strong>An isolated worker can't see decisions made elsewhere. If two workers need to agree on something, isolation can make them disagree. You'll weigh this on the "When NOT to" page.</div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q13"></div>
+
+  <div class="callout callout-info"><strong>Challenge 3 · Orchestration &amp; isolation</strong>You'll refactor your single-agent solver into a Supervisor + isolated Readers + Synthesizer + Verifier pipeline, giving each Reader only 2–3 candidate documents so the 8 distractor papers never enter its context.</div>
+</div>
+
+<!-- 3 · 2.1 -->
+<div class="section" id="s3">
+  <div class="section-tag tag-amber">Module 2 · 1 of 3</div>
+  <h1>Why multi-agent? Isolation &amp; independent critique</h1>
+  <p class="subtitle">The gains come from two structural reasons, not from the magic of having several personas.</p>
+
+  <ol>
+    <li><strong>Less distractor contamination.</strong> When each subagent gets only the slice relevant to its subtask, look-alike keywords from unrelated documents can't pull its attention. On noisy multi-document tasks this usually makes evidence extraction more precise. You'll measure how much in Challenge 3.</li>
+    <li><strong>Independent critique beats self-critique.</strong> In Week 2, self-review stalled because the draft sat in the reviewer's own context. A separate <strong>critic agent</strong> with a fresh context and a skeptical prompt ("find unsupported claims or distractor traps in this draft") has no earlier choices to defend.</li>
+  </ol>
+
+  <p>Du et al. (2023) showed a related effect: when several model instances propose answers and then critique each other over a few rounds, factual accuracy and reasoning improve over a single instance.</p>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Du et al. — <a href="https://arxiv.org/abs/2305.14325">Improving Factuality and Reasoning in Language Models through Multiagent Debate</a> (2023). Read Section 1 and the method overview.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q21"></div>
+</div>
+
+<!-- 4 · 2.2 -->
+<div class="section" id="s4">
+  <div class="section-tag tag-amber">Module 2 · 2 of 3</div>
+  <h1>Token, latency &amp; error-propagation costs</h1>
+  <p class="subtitle">Every agent boundary solves one problem and adds three costs. Estimate them before adding another agent.</p>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cost</th><th>Why it happens</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Token multiplication</strong></td><td>Each call re-sends instructions, schemas and handoff payloads. Anthropic reports its agents use about <strong>4×</strong> the tokens of a chat interaction, and its multi-agent research system about <strong>15×</strong>.</td><td>Keep subagent prompts short; pass compact structured facts, not raw documents.</td></tr>
+      <tr><td><strong>Latency multiplication</strong></td><td>Each sequential stage adds a round trip plus any rate-limit pacing (e.g. 4 calls × 4 s pause = 16 s per item).</td><td>Run independent workers in parallel where your quota allows; cap calls per item.</td></tr>
+      <tr><td><strong>Upstream error propagation</strong></td><td>If the supervisor misreads the question or drops a constraint, every worker faithfully solves the wrong problem.</td><td>Give the original question to the final critic so it can check end-to-end alignment.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Anthropic Engineering — <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a> (2025). Focus on token usage, and on how the orchestrator briefs its subagents.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Name the cost</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ All three costs identified.">
+      <div class="classify-row"><div class="classify-task">Splitting a 1-call summarizer into a 5-stage Planner → Researcher → Editor pipeline raises daily token usage 9× on the same data.</div><select class="classify-select" aria-label="Cost 1" data-opts="cost" data-answer="tokens" data-hint="What grew 9×?"></select></div>
+      <div class="classify-row"><div class="classify-task">A planner misreads "excluding 2020 data" as "including"; downstream analysts accurately extract 2020 figures, and the final report is invalid.</div><select class="classify-select" aria-label="Cost 2" data-opts="cost" data-answer="propagation" data-hint="Where did the mistake start, and where did it end up?"></select></div>
+      <div class="classify-row"><div class="classify-task">Chaining 5 dependent calls behind a 4-second rate-limit pause raises per-item runtime from 4 s to 20 s.</div><select class="classify-select" aria-label="Cost 3" data-opts="cost" data-answer="latency" data-hint="It's about time, not tokens."></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 · 2.3 -->
+<div class="section" id="s5">
+  <div class="section-tag tag-amber">Module 2 · 3 of 3</div>
+  <h1>When NOT to build multi-agent systems</h1>
+  <p class="subtitle">Knowing when to stay with one agent is a mark of a strong engineer.</p>
+
+  <p>Cognition's post <em>Don't Build Multi-Agents</em> argues that splitting tightly coupled work across isolated agents causes <strong>context fragmentation</strong>: worker A and worker B make incompatible assumptions because neither sees the whole picture, and the merged result contradicts itself. Its two principles:</p>
+  <div class="card">
+    <p style="margin-bottom:.5rem;"><strong>Principle 1:</strong> "Share context, and share full agent traces, not just individual messages."</p>
+    <p style="margin:0;"><strong>Principle 2:</strong> "Actions carry implicit decisions, and conflicting decisions carry bad results."</p>
+  </div>
+  <p>Stay with a single agent (plus deterministic guardrails) when:</p>
+  <ol>
+    <li>subtasks share tightly coupled state, like edits to interdependent functions in one file;</li>
+    <li>the input fits comfortably in one context window without distractor noise; or</li>
+    <li>a strict latency budget rules out several round trips.</li>
+  </ol>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Cognition — <a href="https://cognition.com/blog/dont-build-multi-agents">Don't Build Multi-Agents</a> (2025). Read the two principles and the "flappy bird" example.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Decision matrix</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ Multi-agent only where isolation actually helps.">
+      <div class="classify-row"><div class="classify-task">Refactoring a 120-line module where changing a constructor on line 10 requires matching updates on lines 45, 78 and 112.</div><select class="classify-select" aria-label="Architecture A" data-opts="arch" data-answer="single" data-hint="Every edit depends on the others."></select></div>
+      <div class="classify-row"><div class="classify-task">Answering a multi-hop question across 10 abstracts where 8 distractors share misleading keywords.</div><select class="classify-select" aria-label="Architecture B" data-opts="arch" data-answer="multi" data-hint="This is the noise problem isolation solves."></select></div>
+      <div class="classify-row"><div class="classify-task">Extracting authors, year and DOI from short abstracts, one at a time.</div><select class="classify-select" aria-label="Architecture C" data-opts="arch" data-answer="single" data-hint="Small, clean input with exact checks."></select></div>
+      <div class="result"></div>
+    </div>
   </div>
 
-  <h2>Mitigations that actually help</h2>
+  <div class="callout callout-info"><strong>Challenge 3 · API budgeting</strong>To stay inside free-tier rate limits, Challenge 3 caps your pipeline at 3–4 API calls per question. That's enough for the isolation gain without rate-limit timeouts.</div>
+</div>
+
+<!-- 6 · 3.1 -->
+<div class="section" id="s6">
+  <div class="section-tag tag-green">Module 3 · 1 of 3</div>
+  <h1>Roles, boundaries &amp; escape hatches</h1>
+  <p class="subtitle">Every worker needs a clear, non-overlapping job, and a legitimate way to say "not found".</p>
+
+  <p>Picture a Reader assigned 3 documents to find one fact. If none of them has it, a schema with a required <code>quote: str</code> field <strong>forces</strong> the model to invent a quote just to fill the field.</p>
+  <p>An explicit flag (<code>evidence_found: bool</code>) and optional fields (<code>Optional[str] = None</code>) give the Reader permission to report "not found" cleanly, so your orchestrator can reroute or handle the gap.</p>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Claude Code Docs — <a href="https://code.claude.com/docs/en/sub-agents">Subagents</a>. Focus on how each subagent gets its own context window, a narrow description, and limited tools.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="q31"></div>
+</div>
+
+<!-- 7 · 3.2 -->
+<div class="section" id="s7">
+  <div class="section-tag tag-green">Module 3 · 2 of 3</div>
+  <h1>Typed contracts &amp; handoff guardrails</h1>
+  <p class="subtitle">Treat every handoff like a typed API between services.</p>
+
+  <p>Pydantic models at each boundary stop agents from silently drifting apart, and let your host run deterministic checks (like verbatim-substring verification) before accepting the final output.</p>
+
+<pre><span class="k">from</span> typing <span class="k">import</span> Optional
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+<span class="k">class</span> <span class="n">ReaderFinding</span>(BaseModel):
+    sub_query: str
+    evidence_found: bool
+    doc_title: Optional[str] = None
+    verbatim_quote: Optional[str] = None
+
+<span class="k">class</span> <span class="n">CriticVerdict</span>(BaseModel):
+    is_supported: bool
+    critique_notes: str</pre>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Google ADK — <a href="https://adk.dev/agents/workflow-agents/">Workflow agents</a>. See how ADK packages sequential, parallel and loop orchestration, and how <code>output_key</code> hands results through session state. (ADK now marks these as legacy templates in favor of graph workflows, which you'll meet in Week 7.)</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Fill the gaps</h3><span class="status-pill">To do</span></div>
+<pre><span class="k">def</span> <span class="n">run_multi_agent_pipeline</span>(question, docs):
+    plan = call_supervisor(question)                <span class="c"># decomposes into hop_1, hop_2</span>
+    finding_a = call_reader(plan.hop_1, slice_a)    <span class="c"># isolated Reader A</span>
+    finding_b = call_reader(plan.hop_2, slice_b)    <span class="c"># isolated Reader B</span>
+    draft = call_synthesizer(question, <span class="n">[ GAP 1 ]</span>)
+    verdict = call_critic(<span class="n">[ GAP 2 ]</span>, draft, docs)
+    <span class="k">if not</span> verdict.is_supported <span class="k">or not</span> <span class="n">[ GAP 3 ]</span>(draft, docs):
+        draft = call_synthesizer_revision(question, draft, verdict.critique_notes)
+    <span class="k">return</span> draft</pre>
+    <div class="select-set" data-success="✓ Typed findings in, original question to the critic, exact check last.">
+      <label class="field-label" for="p3-gap1">Gap 1 · what the synthesizer receives</label>
+      <select class="classify-select" id="p3-gap1" style="width:100%;" data-opts="gap1" data-answer="findings" data-hint="Which input keeps the distractors out?"></select>
+      <label class="field-label" for="p3-gap2">Gap 2 · what the critic checks the draft against</label>
+      <select class="classify-select" id="p3-gap2" style="width:100%;" data-opts="gap2" data-answer="question" data-hint="How would the critic notice that the supervisor misread the task?"></select>
+      <label class="field-label" for="p3-gap3">Gap 3 · the final gate</label>
+      <select class="classify-select" id="p3-gap3" style="width:100%;" data-opts="gap3" data-answer="verify" data-hint="Use something deterministic."></select>
+      <div class="result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 8 · 3.3 -->
+<div class="section" id="s8">
+  <div class="section-tag tag-green">Module 3 · 3 of 3</div>
+  <h1>Observability &amp; two-level evaluation</h1>
+  <p class="subtitle">A final score alone can't tell you <em>which</em> of four agents broke.</p>
+
+  <p>Log every intermediate handoff object, and evaluate at two levels:</p>
   <ul>
-    <li>Give the judge an explicit <strong>"Unknown"</strong> option — reduces pressure to invent a confident-sounding verdict</li>
-    <li>Grade <strong>one dimension per call</strong> rather than asking one judge prompt to score everything at once</li>
-    <li>Recalibrate against your own human read <strong>on a cadence</strong> — not just once, since judges drift</li>
+    <li><strong>Agent-level (unit) evals:</strong> test one subagent on its own with curated inputs. Does the supervisor decompose 20 multi-hop questions correctly? Does a Reader find the evidence in gold slices and report "not found" on distractor-only slices?</li>
+    <li><strong>System-level (end-to-end) evals:</strong> score the whole pipeline on task metrics (answer F1, citation F1, distractor rejection) and on budgets (tokens and seconds per item).</li>
   </ul>
 
-  <h3>Spot the difference — which rubric would you trust more?</h3>
-  <p style="font-size:14px; color:var(--text-2);">Click each card to see how it actually performs as a judge prompt.</p>
+  <h3>Framework bridge: the same patterns in Google ADK</h3>
+  <p>In the challenges you build orchestration from scratch so you can see how state and isolation work. Frameworks package the same ideas:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Pattern</th><th>Our pure-Python version</th><th>ADK equivalent</th></tr></thead>
+    <tbody>
+      <tr><td>Specialized subagent</td><td>A function calling the model with a focused prompt and schema</td><td><code>LlmAgent</code> with its own <code>name</code>, <code>instruction</code>, <code>output_key</code></td></tr>
+      <tr><td>Sequential pipeline</td><td>Calling <code>decompose()</code>, <code>extract()</code>, <code>synthesize()</code> in order</td><td><code>SequentialAgent(sub_agents=[...])</code></td></tr>
+      <tr><td>Parallel fan-out</td><td>Separate Reader calls on partitioned slices</td><td><code>ParallelAgent(sub_agents=[...])</code></td></tr>
+      <tr><td>Evaluator–optimizer</td><td>A bounded retry loop on ACCEPT / REVISE</td><td><code>LoopAgent(sub_agents=[gen, critic], max_iterations=3)</code>, which also stops early when a sub-agent escalates</td></tr>
+      <tr><td>Isolation &amp; handoffs</td><td>Fresh payloads with sliced docs and typed dicts</td><td><code>session.state</code> via <code>{output_key}</code> + <code>include_contents='none'</code></td></tr>
+    </tbody>
+  </table></div>
 
-  <div class="flip-grid" style="grid-template-columns:1fr 1fr;" id="s4-flips">
-    <div class="flip-card" data-flip="rubric-verbose" onclick="flipAndTrack(this,'rubric-verbose',4)" style="min-height:190px;">
-      <div class="flip-card-inner" style="min-height:190px;">
-        <div class="flip-face flip-front">
-          <div style="font-size:11px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Verbose rubric</div>
-          <p style="font-size:12.5px; color:var(--text-2); margin:0;">"Please carefully read the response and think about whether it seems like a good, helpful, high-quality answer that a knowledgeable person would be satisfied with, considering the overall tone and thoroughness."</p>
-        </div>
-        <div class="flip-face flip-back verdict-bad"><p>❌ No concrete criteria, no scale, no definition of "good." Two runs of this judge on the same output can land on different scores — and it's exactly the kind of prompt that lets verbosity pass for quality.</p></div>
-      </div>
+  <div class="activity">
+    <div class="activity-head"><h3>Classify</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ Correct.">
+      <div class="classify-row"><div class="classify-task">Testing only the supervisor on 25 questions to see whether its two sub-queries capture both reasoning steps.</div><select class="classify-select" aria-label="Item 1" data-opts="lvl" data-answer="agent" data-hint="One component, on its own."></select></div>
+      <div class="classify-row"><div class="classify-task">Running the autograder end to end to get answer F1 and citation F1 for the whole pipeline.</div><select class="classify-select" aria-label="Item 2" data-opts="lvl" data-answer="system" data-hint="The whole thing at once."></select></div>
+      <div class="classify-row"><div class="classify-task">The ADK primitive for a generate → critique cycle with a retry limit.</div><select class="classify-select" aria-label="Item 3" data-opts="lvl" data-answer="loop" data-hint="It repeats."></select></div>
+      <div class="classify-row"><div class="classify-task">The ADK primitive that runs independent Readers at the same time on isolated slices.</div><select class="classify-select" aria-label="Item 4" data-opts="lvl" data-answer="parallel" data-hint="At the same time."></select></div>
+      <div class="result"></div>
     </div>
-    <div class="flip-card" data-flip="rubric-concise" onclick="flipAndTrack(this,'rubric-concise',4)" style="min-height:190px;">
-      <div class="flip-card-inner" style="min-height:190px;">
-        <div class="flip-face flip-front">
-          <div style="font-size:11px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Concise rubric</div>
-          <p style="font-size:12.5px; color:var(--text-2); margin:0;">"Score groundedness 1–5: does every number in the response trace to a value in the transcript? 5 = all do. 1 = none do. If you can't tell, answer Unknown."</p>
-        </div>
-        <div class="flip-face flip-back verdict-good"><p>✓ One dimension, a concrete check ("traces to a value"), defined endpoints, and an escape hatch. Two runs are far more likely to agree.</p></div>
-      </div>
-    </div>
   </div>
 
-  <div class="callout callout-info">
-    <strong>The pattern to notice</strong>
-    This is the same lesson as concise prompting generally: specificity beats volume. A longer rubric isn't a more careful one — it's usually a vaguer one wearing more words.
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc4a" onclick="toggleRead('rc4a')">
-    <div class="box" id="rc4a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Building Evals (Anthropic Cookbook)</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: how a model-graded eval is set up alongside a code-based one, and where each fits</div>
-    </div>
-    <a href="https://platform.claude.com/cookbook/misc-building-evals" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc4a')">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q4"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(3)">← Back</button>
-    <button class="btn btn-primary" id="next-4" onclick="goTo(5)">Next: GEPA / optimizer →</button>
-  </div>
+  <div class="callout callout-info"><strong>Challenge 3 · Debugging your pipeline</strong>In <code>challenge3/supervisor.py</code> and <code>challenge3/workers.py</code>, log each agent's Pydantic output (<code>plan</code>, <code>finding_a</code>, <code>finding_b</code>, <code>verdict</code>) so you can tell immediately whether a missed point came from routing, a missed quote, or a weak synthesis step.</div>
 </div>
 
-<!-- 5: GEPA -->
-<div class="section" id="s5">
-  <div class="section-tag">Deep Dive · 3 of 3</div>
-  <h1>GEPA — automating the rewrite loop</h1>
-  <p class="subtitle">Evaluations and judge scores aren't the end goal — they're the signal an optimizer improves against.</p>
-
-  <p>GEPA (reflective prompt evolution) improves a skill's instructions automatically: it reads a failed trial's transcript, reflects on <em>why</em> it failed in plain language, and rewrites the instructions — instead of a human manually tuning the prompt by hand each time.</p>
-
-  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
-    <div class="card-sm"><div class="icon">⚡</div><h4>vs. reinforcement learning (GRPO)</h4><p>Up to <strong>35× fewer rollouts</strong> for a comparable or better result.</p></div>
-    <div class="card-sm"><div class="icon">📈</div><h4>vs. the prior best optimizer (MIPROv2)</h4><p><strong>10–14% higher</strong> scores in the paper's own benchmarks.</p></div>
-  </div>
-
-  <div class="callout callout-info">
-    <strong>Model quality matters unevenly</strong>
-    The <em>reflection</em> model should be strong — it's doing the real diagnostic reasoning. The optimizer loop and the judge scoring failed attempts can run on cheaper models.
-  </div>
-
-  <h2>Why GEPA keeps more than one "best" prompt</h2>
-  <p>Different instruction variants are often strong on different subsets of cases. Picking one "best average" quietly gives up whatever that variant is weak on.</p>
-
-  <table class="pareto-table">
-    <tr><th></th><th>case 1</th><th>case 2</th><th>case 3</th><th>case 4</th></tr>
-    <tr><td>Variant A</td><td class="pareto-win">✓</td><td class="pareto-win">✓</td><td class="pareto-lose">✗</td><td class="pareto-lose">✗</td></tr>
-    <tr><td>Variant B</td><td class="pareto-lose">✗</td><td class="pareto-lose">✗</td><td class="pareto-win">✓</td><td class="pareto-win">✓</td></tr>
-  </table>
-  <p style="font-size:13px;">GEPA keeps both — this is the <strong>Pareto frontier</strong> — and can graft B's strength onto A rather than throwing either away.</p>
-
-  <h3>Spot the difference — which instruction actually gets followed?</h3>
-  <div class="flip-grid" style="grid-template-columns:1fr 1fr;" id="s5-flips">
-    <div class="flip-card" data-flip="instr-verbose" onclick="flipAndTrack(this,'instr-verbose',5)" style="min-height:180px;">
-      <div class="flip-card-inner" style="min-height:180px;">
-        <div class="flip-face flip-front">
-          <div style="font-size:11px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Original (failing)</div>
-          <p style="font-size:12.5px; color:var(--text-2); margin:0;">"Please be sure to take into account all of the various dietary needs and preferences that a traveler might have when constructing their itinerary."</p>
-        </div>
-        <div class="flip-face flip-back verdict-bad"><p>❌ "Various dietary needs" never names anything. The skill handled vegetarian requests and silently dropped gluten-free — nothing here told it gluten-free was a thing to check.</p></div>
-      </div>
-    </div>
-    <div class="flip-card" data-flip="instr-concise" onclick="flipAndTrack(this,'instr-concise',5)" style="min-height:180px;">
-      <div class="flip-card-inner" style="min-height:180px;">
-        <div class="flip-face flip-front">
-          <div style="font-size:11px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">GEPA's rewrite</div>
-          <p style="font-size:12.5px; color:var(--text-2); margin:0;">"Flag vegetarian and gluten-free options for every day of the itinerary."</p>
-        </div>
-        <div class="flip-face flip-back verdict-good"><p>✓ Shorter, and it actually names the constraint that was silently failing. Score on the failing case: 2/4 → 4/4.</p></div>
-      </div>
-    </div>
-  </div>
-
-  <h2>Required reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc5a" onclick="toggleRead('rc5a')">
-    <div class="box" id="rc5a-box">✓</div>
-    <div><div style="font-weight:500;font-size:14px;">dspy.GEPA — implementation docs</div><div style="font-size:12px; color:var(--text-3); margin-top:2px;">Where you'll actually run GEPA, capped at 2 rounds, in the lab</div></div>
-    <a href="https://dspy.ai/api/optimizers/GEPA/overview/" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc5a')">Open ↗</a>
-  </div>
-  <div class="card" style="margin-top:10px; opacity:0.85;">
-    <div style="font-weight:500;font-size:14px;">Optional — GEPA: Reflective Prompt Evolution (paper)</div>
-    <div style="font-size:12px; color:var(--text-3); margin-top:2px; margin-bottom:8px;">Longer, primary-source read. Covers the Pareto-frontier mechanism and the GRPO/MIPROv2 comparisons in full.</div>
-    <a href="https://arxiv.org/abs/2507.19457" target="_blank" style="font-size:12px; color:var(--accent-text); text-decoration:none;">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q5"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(4)">← Back</button>
-    <button class="btn btn-primary" id="next-5" onclick="goTo(6)">Next: Observability →</button>
-  </div>
-</div>
-
-<!-- 6: Observability -->
-<div class="section" id="s6">
-  <div class="section-tag">Best Practices · 1 of 2</div>
-  <h1>Observability, tracing & open-source tooling</h1>
-  <p class="subtitle">When an eval fails, tracing is how you find out where — instead of guessing. You also don't have to build any of this from scratch.</p>
-
-  <p>Observability means seeing inside a skill run: which subagent was called, what tool calls happened, latency, token counts — not just the final output. This ties directly to last week's subagents and loops: a loop that never converges, or a subagent that returns bad output, both look identical from the outside unless you can see the steps.</p>
-
-  <h3>Same failed run, two ways of looking at it</h3>
-  <div class="reveal-grid">
-    <div>
-      <div style="font-size:12px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Basic print logging</div>
-      <div class="card" style="font-size:12px;">
-        <div class="trace-line">[log] subagent: itinerary_builder started</div>
-        <div class="trace-line">[log] tool_call: search_flights → ok</div>
-        <div class="trace-line">[log] tool_call: convert_currency → ok</div>
-        <div class="trace-line">[log] subagent: itinerary_builder finished</div>
-      </div>
-    </div>
-    <div>
-      <div style="font-size:12px; font-weight:500; color:var(--text-3); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em;">Structured trace</div>
-      <div class="card" style="font-size:12px;">
-        <div class="trace-line">subagent: itinerary_builder · 2.4s total</div>
-        <div class="trace-line">tool_call: search_flights · 240ms</div>
-        <div class="trace-flag">⚠ convert_currency · JPY→USD rate from a 14-day-old cache</div>
-        <div class="trace-line">subagent finished, returned itinerary</div>
-      </div>
-    </div>
-  </div>
-  <p style="font-size:13.5px;">Every step "succeeded" in the print log. Only the trace shows <em>which</em> step actually caused the failed budget check downstream — not more data, <strong>attributable</strong> data.</p>
-
-  <h2>Tracing & observability tools</h2>
-  <div class="card-grid">
-    <div class="card-sm"><h4>OpenTelemetry</h4><p>Open standard for traces and spans. Vendor-neutral.</p></div>
-    <div class="card-sm"><h4>Langfuse</h4><p>Open-source (MIT), self-hostable tracing built for LLM apps.</p></div>
-    <div class="card-sm"><h4>Arize Phoenix</h4><p>Source-available observability for LLM apps. Note: Elastic License 2.0, not OSI-approved open source — check this matters for your use case.</p></div>
-    <div class="card-sm"><h4>Braintrust</h4><p>Combines offline eval with production monitoring in one platform.</p></div>
-  </div>
-
-  <h2>Open-source evaluation frameworks</h2>
-  <p style="font-size:14px;">You don't have to hand-roll a harness. These are the ones worth knowing about, each suited to a different shape of eval:</p>
-  <div class="card-grid">
-    <div class="card-sm"><h4>DeepEval</h4><p>Apache-2.0. Pytest-style assertions — write evals as ordinary test functions. Broad metric coverage (G-Eval, agent, multi-turn).</p></div>
-    <div class="card-sm"><h4>Promptfoo</h4><p>MIT. YAML config + CLI — good for prompt regression testing in CI, one file per test suite, includes red-team plugins.</p></div>
-    <div class="card-sm"><h4>Inspect AI</h4><p>MIT, from the UK AI Safety Institute. Python task files — the closest thing to a standard for rigorous model/agent benchmarking.</p></div>
-    <div class="card-sm"><h4>Ragas</h4><p>Apache-2.0. Purpose-built for RAG pipelines — faithfulness, context recall/precision. Worth it if your skill retrieves before it answers.</p></div>
-  </div>
-  <div class="callout callout-info">
-    <strong>Which one for the Week 3 lab</strong>
-    For a first real harness around the trip-planning skill, DeepEval's pytest style maps most directly onto "test case = input + expected behavior + pass/fail condition" — you'll recognize the shape immediately.
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc6a" onclick="toggleRead('rc6a')">
-    <div class="box" id="rc6a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Tracing — OpenAI Agents SDK docs</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: what gets recorded as a span automatically (model calls, tool calls, handoffs, guardrail checks) and how to view a trace</div>
-    </div>
-    <a href="https://openai.github.io/openai-agents-python/tracing/" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc6a')">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q6"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(5)">← Back</button>
-    <button class="btn btn-primary" id="next-6" onclick="goTo(7)">Next: Watch-outs →</button>
-  </div>
-</div>
-
-<!-- 7: Watch-outs -->
-<div class="section" id="s7">
-  <div class="section-tag">Best Practices · 2 of 2</div>
-  <h1>Things to watch out for</h1>
-  <p class="subtitle">Three habits that quietly undermine everything above, even when each individual step looks correct.</p>
-
-  <div class="card" style="border-left:3px solid var(--danger); margin-bottom:10px;">
-    <h3 style="color:var(--danger); margin-top:0;">Overfitting to your test cases</h3>
-    <p style="font-size:13.5px; margin:0;">Tuning a skill until it passes your specific test cases without actually generalizing. Write test cases from real observed failures, not to make a number go up — and keep a held-out set the optimizer never sees.</p>
-  </div>
-
-  <div class="card" style="border-left:3px solid var(--danger); margin-bottom:10px;">
-    <h3 style="color:var(--danger); margin-top:0;">Trusting the judge blindly</h3>
-    <p style="font-size:13.5px; margin:0;">Judges drift and can favor confident, verbose answers over correct ones (§4). Spot-check judge scores against your own read on a regular cadence — not just the first time you write the rubric.</p>
-  </div>
-
-  <div class="card" style="border-left:3px solid var(--danger); margin-bottom:10px;">
-    <h3 style="color:var(--danger); margin-top:0;">Ignoring which model you're optimizing for</h3>
-    <p style="font-size:13.5px; margin:0;">Models vary in how well they follow negative framing ("DO NOT…") versus affirmative framing ("Only include…"). The same instruction can score differently depending on the model — test any rewrite across every model you plan to deploy with, not just the one you drafted against.</p>
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc7a" onclick="toggleRead('rc7a')">
-    <div class="box" id="rc7a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">Investigating Reward Tampering (Anthropic)</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: how specification gaming — passing the metric without doing the intended thing — can escalate if left unchecked</div>
-    </div>
-    <a href="https://www.anthropic.com/news/reward-tampering" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc7a')">Open ↗</a>
-  </div>
-
-  <h2>Quick check</h2>
-  <div id="q7"></div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(6)">← Back</button>
-    <button class="btn btn-primary" id="next-7" onclick="goTo(8)">Build a test suite →</button>
-  </div>
-</div>
-
-<!-- 8: Build a test suite -->
-<div class="section" id="s8">
-  <div class="section-tag">Activity</div>
-  <h1>Build your own test suite</h1>
-  <p class="subtitle">Write 4 test cases for the trip-planning skill (or whatever skill you built in Week 2). Each one needs an input and a pass/fail condition concrete enough that someone else could grade it without asking you what you meant.</p>
-
-  <div class="callout callout-info" style="margin-bottom:1.25rem;">
-    <strong>What makes a condition "concrete enough"</strong>
-    "The itinerary looks reasonable" is not checkable. "The itinerary includes exactly 3 days, and every day names at least one vegetarian option" is.
-  </div>
-
-  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
-    <div>
-      <div class="skill-field">
-        <label>Test case 1 — input</label>
-        <textarea id="tc1-in" oninput="updateSuite()" placeholder="e.g. Plan a 3-day Tokyo trip, budget $900, vegetarian options required" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 1 — pass/fail condition</label>
-        <textarea id="tc1-cond" oninput="updateSuite()" placeholder="e.g. All 3 days present, every day has a vegetarian option, total ≤ $900" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 1 — grading method (from §2)</label>
-        <select id="tc1-grader" onchange="updateSuite()" style="width:100%; padding:8px 12px; border:0.5px solid var(--border-strong); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface);">
-          <option value="">— choose —</option>
-          <option value="code">Code-based</option>
-          <option value="model">Model-based (LLM judge)</option>
-          <option value="human">Human review</option>
-        </select>
-      </div>
-      <div class="skill-field">
-        <label>Test case 2 — input</label>
-        <textarea id="tc2-in" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 2 — pass/fail condition</label>
-        <textarea id="tc2-cond" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 2 — grading method (from §2)</label>
-        <select id="tc2-grader" onchange="updateSuite()" style="width:100%; padding:8px 12px; border:0.5px solid var(--border-strong); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface);">
-          <option value="">— choose —</option>
-          <option value="code">Code-based</option>
-          <option value="model">Model-based (LLM judge)</option>
-          <option value="human">Human review</option>
-        </select>
-      </div>
-      <div class="skill-field">
-        <label>Test case 3 — input (make this one deliberately hard — a capability eval)</label>
-        <textarea id="tc3-in" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 3 — pass/fail condition</label>
-        <textarea id="tc3-cond" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 3 — grading method (from §2)</label>
-        <select id="tc3-grader" onchange="updateSuite()" style="width:100%; padding:8px 12px; border:0.5px solid var(--border-strong); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface);">
-          <option value="">— choose —</option>
-          <option value="code">Code-based</option>
-          <option value="model">Model-based (LLM judge)</option>
-          <option value="human">Human review</option>
-        </select>
-      </div>
-      <div class="skill-field">
-        <label>Test case 4 — input (a regression case — something it already handles well)</label>
-        <textarea id="tc4-in" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 4 — pass/fail condition</label>
-        <textarea id="tc4-cond" oninput="updateSuite()" style="min-height:60px;"></textarea>
-      </div>
-      <div class="skill-field">
-        <label>Test case 4 — grading method (from §2)</label>
-        <select id="tc4-grader" onchange="updateSuite()" style="width:100%; padding:8px 12px; border:0.5px solid var(--border-strong); border-radius:8px; font-size:14px; font-family:inherit; color:var(--text); background:var(--surface);">
-          <option value="">— choose —</option>
-          <option value="code">Code-based</option>
-          <option value="model">Model-based (LLM judge)</option>
-          <option value="human">Human review</option>
-        </select>
-      </div>
-    </div>
-    <div>
-      <div style="font-size:12px; font-weight:500; color:var(--text-3); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.05em;">Live preview — your eval suite</div>
-      <div class="skill-preview" id="suite-preview" style="min-height:300px; font-size:11.5px;">Fill in the fields to see your suite take shape...</div>
-      <div id="suite-validation" style="margin-top:8px; font-size:12px; color:var(--danger);"></div>
-    </div>
-  </div>
-
-  <div style="margin-top:1.25rem; display:flex; gap:10px; align-items:center;">
-    <button class="btn btn-sm" onclick="checkSuite()">Check my test suite</button>
-    <div id="suite-result" style="font-size:13px;"></div>
-  </div>
-
-  <h2>Reading</h2>
-  <p class="section-hint" style="margin-top:-0.5rem; margin-bottom:0.75rem;">Open the link first, then check it off.</p>
-  <div class="read-check" id="rc8a" onclick="toggleRead('rc8a')">
-    <div class="box" id="rc8a-box">✓</div>
-    <div>
-      <div style="font-weight:500;font-size:14px;">OpenAI Evals — writing your own eval</div>
-      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Focus on: the practical walkthrough of turning a task into a runnable eval — the same move you're making below</div>
-    </div>
-    <a href="https://github.com/openai/evals/blob/main/docs/build-eval.md" target="_blank" style="margin-left:auto; font-size:12px; color:var(--accent-text); text-decoration:none; white-space:nowrap;" onclick="event.stopPropagation(); markOpened('rc8a')">Open ↗</a>
-  </div>
-
-  <h2 style="margin-top:2rem;">Reflection</h2>
-  <p style="font-size:14px; color:var(--text-2);">Which of your 4 test cases would be hardest for the skill to pass, and why?</p>
-  <textarea id="s8-reflect" placeholder="Think about: what makes it hard — ambiguity in the input, a constraint the skill might not check, or something that needs multiple tool calls to get right?" style="min-height:90px;"></textarea>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(7)">← Back</button>
-    <button class="btn btn-primary" id="next-8" onclick="goTo(9)">Final checklist →</button>
-  </div>
-</div>
-
-<!-- 9: Checklist -->
+<!-- 9 · 4.1 -->
 <div class="section" id="s9">
-  <div class="section-tag">Wrap-up</div>
-  <h1>Checklist & reflection</h1>
-  <p class="subtitle">A reference checklist for any eval process you build — pull this up before you trust a score.</p>
+  <div class="section-tag tag-blue">Module 4 · Activity 1</div>
+  <h1>Design a multi-agent literature-review pipeline</h1>
+  <p class="subtitle">Before coding Challenge 3, specify each role's boundary and handoff contract.</p>
 
-  <div class="card">
-    <h3 style="margin-top:0; margin-bottom:1rem;">Core eval quality</h3>
-    <div id="checklist-core"></div>
+  <p>You're synthesizing findings across clinical-trial abstracts, some relevant and some distractors. Design three stages:</p>
+
+  <div class="activity design-check" data-check="pipeline">
+    <div class="activity-head"><h3>Your design</h3><span class="status-pill">To do</span></div>
+    <label class="field-label" for="p3-decomp">1. Decomposer / router: what does it take in, and what typed fields does it pass to the Readers?</label>
+    <textarea id="p3-decomp"></textarea>
+    <label class="field-label" for="p3-reader">2. Isolated Readers: how many abstracts does each see, and what escape-hatch field stops it inventing evidence when its slice has nothing relevant?</label>
+    <textarea id="p3-reader"></textarea>
+    <label class="field-label" for="p3-synth">3. Synthesizer: which handoff objects does it receive, and what raw input is kept out of its context?</label>
+    <textarea id="p3-synth"></textarea>
+    <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Check my design</button>
+    <div class="result"></div>
   </div>
 
-  <div class="card">
-    <h3 style="margin-top:0; margin-bottom:1rem;">Before trusting a judge or an optimization pass</h3>
-    <div id="checklist-lab"></div>
+  <details class="card"><summary style="font-weight:500;">Show a reference design (after you've checked yours)</summary>
+    <ul style="margin-top:.75rem;">
+      <li><strong>Decomposer:</strong> takes the research question; outputs <code>sub_queries: list[str]</code> and routes only the top-matching abstracts to each sub-query.</li>
+      <li><strong>Readers:</strong> 2–3 abstracts each; output <code>TrialFinding(relevant_trial_found: bool, sample_size: Optional[int], exact_quote: Optional[str])</code>.</li>
+      <li><strong>Synthesizer:</strong> receives only validated <code>TrialFinding</code> objects with <code>relevant_trial_found == True</code>; raw distractor abstracts are excluded.</li>
+    </ul>
+  </details>
+</div>
+
+<!-- 10 · 4.2 -->
+<div class="section" id="s10">
+  <div class="section-tag tag-blue">Module 4 · Activity 2</div>
+  <h1>Add an adversarial verifier</h1>
+  <p class="subtitle">Even with isolated Readers, a synthesizer can overstate what two findings add up to.</p>
+
+  <div class="mcq" data-quiz="q42"></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Write the critic's system prompt</h3><span class="status-pill">To do</span></div>
+    <p>Write the instruction you'd give the critic agent. Say what it receives, what it looks for, and the exact output it returns (match <code>CriticVerdict</code> above).</p>
+    <textarea id="p3-critic" data-min-words="40" placeholder="You are a skeptical reviewer. You will receive..."></textarea>
+  </div>
+</div>
+
+<!-- 11 · 4.3 -->
+<div class="section" id="s11">
+  <div class="section-tag tag-blue">Wrap-up</div>
+  <h1>Reflection</h1>
+  <p class="subtitle">Answer both questions, then submit at the bottom of the page.</p>
+
+  <label class="field-label" for="p3-reflect1">1. Name two mechanisms that let a multi-agent workflow beat the single-agent ceiling on noisy multi-document tasks, and two costs or risks that adding agent boundaries introduces.</label>
+  <textarea id="p3-reflect1" data-min-words="40"></textarea>
+
+  <label class="field-label" for="p3-reflect2">2. Your system-level score drops 20 points after you edit one prompt. Explain how typed handoffs and agent-level evals let you find which agent caused the regression.</label>
+  <textarea id="p3-reflect2" data-min-words="40"></textarea>
+
+  <h3>Resources from this prelab</h3>
+  <div class="resource-links">
+    <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Building Effective Agents ↗</a>
+    <a href="https://arxiv.org/abs/2308.08155" target="_blank" rel="noopener">AutoGen ↗</a>
+    <a href="https://arxiv.org/abs/2305.14325" target="_blank" rel="noopener">Multiagent Debate ↗</a>
+    <a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener">Anthropic multi-agent research system ↗</a>
+    <a href="https://cognition.com/blog/dont-build-multi-agents" target="_blank" rel="noopener">Don't Build Multi-Agents ↗</a>
+    <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">Claude Code subagents ↗</a>
+    <a href="https://adk.dev/agents/workflow-agents/" target="_blank" rel="noopener">ADK workflow agents ↗</a>
   </div>
 
-  <div id="checklist-done" style="display:none; margin-top:1rem;" class="callout callout-tip">✓ All checked — you know what a trustworthy eval process looks like.</div>
-
-  <h2>Final reflection</h2>
-  <p style="font-size:14px;">Which single addition to your eval process would most improve your confidence in your skill right now — a new test case, a deterministic check, better judge calibration, or a trace review? Why?</p>
-  <textarea id="s9-reflect" placeholder="There's no single right answer — this is about noticing where your own biggest blind spot currently is." style="min-height:90px;"></textarea>
-
-  <h2>Resources</h2>
-  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:0.5rem;">
-    <a class="ext-link" href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank">Building Effective Agents <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>
-    <a class="ext-link" href="https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank">Demystifying Evals <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>
-    <a class="ext-link" href="https://arxiv.org/abs/2507.19457" target="_blank">GEPA Paper <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>
-    <a class="ext-link" href="https://dspy.ai/api/optimizers/GEPA/overview/" target="_blank">dspy.GEPA Docs <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>
-    <a class="ext-link" href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview" target="_blank">Agent Skills Overview <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg></a>
-  </div>
-
-  <div style="margin-top:2rem;padding:1.5rem;background:var(--surface);border:1.5px solid var(--accent-border);border-radius:12px;">
-    <h3 style="margin:0 0 8px;font-size:16px;">Submit Prelab 3</h3>
-    <p style="font-size:14px;color:var(--text-2);margin-bottom:1rem;">When you've completed all sections and written your reflections, submit to mark this prelab complete.</p>
-    <button class="btn btn-primary" id="final-submit-btn" onclick="submitPrelab()" style="padding:10px 28px;font-size:15px;">Submit Prelab 3 ✓</button>
+  <div class="submit-box">
+    <h3>Submit Prelab 3</h3>
+    <p style="font-size:14px;margin-bottom:1rem;">The button unlocks once every section, including both reflections, is complete.</p>
+    <button class="btn btn-primary" id="final-submit-btn" type="button" onclick="submitPrelab()" disabled>Submit Prelab 3 ✓</button>
     <div id="submit-status" style="margin-top:12px;font-size:14px;display:none;"></div>
-  </div>
-
-  <div class="nav-buttons">
-    <button class="btn" onclick="goTo(8)">← Back</button>
   </div>
 </div>
 
 </main>
 </div>
 
-<script>const SECTIONS = 10;
-let sectionDone = new Set();
-let unlockedUpTo = 0; // sections 0..unlockedUpTo are reachable
-const quizCorrect = {}; // quiz id -> bool
-const flipsNeeded = { 3: ['chk0','chk1','chk2'], 4: ['rubric-verbose','rubric-concise'], 5: ['instr-verbose','instr-concise'] };
-const flipsSeen = { 3: new Set(), 4: new Set(), 5: new Set() };
-const quizToSection = { q1: 1, q3: 3, q4: 4, q5: 5, q6: 6, q7: 7 };
-
-const quizzes = {
-  q1: {
-    q: "A task passes 3 of 10 independent trials (p = 30%). You now allow k = 5 attempts and only need one to succeed. What is that, and roughly how does it compare to 30%?",
-    opts: ["pass^k — lower than 30%", "pass@k — higher than 30%", "pass@k — exactly 30%, k doesn't matter", "pass^k — exactly 30%"],
-    ans: 1,
-    exp: "That's pass@k — at least one success in k tries. With p=0.3 and k=5, pass@k = 1-(1-0.3)^5 ≈ 83%, well above the raw 30% per-trial rate."
-  },
-  q3: {
-    q: "Why prefer a deterministic check over an LLM judge for something like a turn cap?",
-    opts: ["It's objective and computable — no risk of a hallucinated grade", "It's more flexible for open-ended output", "Judges are incapable of counting"],
-    ans: 0,
-    exp: "There's no judgment call to make — just count and compare. Introducing a model adds cost and a new failure mode (hallucinated grading) for zero benefit here."
-  },
-  q4: {
-    q: "What's one concrete way to reduce judge hallucination, beyond just writing a clearer rubric?",
-    opts: ["Always use the most expensive available model as the judge", "Give the judge an explicit \"Unknown\" option, and grade one dimension per call", "Never show the judge the original input, only the output"],
-    ans: 1,
-    exp: "An escape hatch reduces pressure to invent a confident verdict, and narrower, single-dimension calls keep each judgment simpler and more consistent."
-  },
-  q5: {
-    q: "Why does GEPA keep several prompt variants instead of collapsing to the single best-scoring one?",
-    opts: ["To save compute during rollouts", "Different variants are often strong on different subsets of cases — keeping several avoids a local optimum", "It's a limitation the authors are still fixing"],
-    ans: 1,
-    exp: "This is the Pareto frontier: Variant A being weak exactly where B is strong is common. GEPA keeps both and can combine their strengths instead of picking one narrow \"winner.\""
-  },
-  q6: {
-    q: "In the observability example above, what did the structured trace catch that the print log didn't?",
-    opts: ["Nothing — they contained the same information", "That the currency conversion used a 14-day-old cached rate", "That a tool call was skipped entirely"],
-    ans: 1,
-    exp: "Every step \"succeeded\" in the print log. The trace was needed to see that one step returned a stale, incorrect result — which is what actually broke the downstream budget check."
-  },
-  q7: {
-    q: "Your skill's eval score jumped from 60% to 95% after one optimization pass, using only the 8 test cases you wrote yourself. What should you check before celebrating?",
-    opts: ["Nothing — a higher score is always good news", "Whether it still performs well on cases outside your 8 test cases — this could be overfitting", "Whether the judge model is expensive enough"],
-    ans: 1,
-    exp: "A big jump on your own test set, with nothing held out, is exactly the overfitting risk from this section. Check performance on cases the optimizer never saw before trusting the number."
-  }
-};
-
-function buildQuiz(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const data = quizzes[id];
-  if (!data) return;
-  let html = `<div style="margin-bottom:10px; font-size:14px; font-weight:500; color:var(--text);">${data.q}</div>`;
-  data.opts.forEach((o, i) => {
-    html += `<div class="quiz-option" id="${id}-opt${i}" onclick="answerQuiz('${id}',${i})"><div class="letter">${'ABCD'[i]}</div>${o}</div>`;
-  });
-  html += `<div class="quiz-feedback" id="${id}-fb"></div>`;
-  el.innerHTML = html;
-}
-
-function answerQuiz(id, chosen) {
-  const data = quizzes[id];
-  const fb = document.getElementById(id+'-fb');
-  data.opts.forEach((_, i) => {
-    const el = document.getElementById(id+'-opt'+i);
-    el.classList.remove('selected','correct','wrong');
-    if (i === data.ans) el.classList.add('correct');
-    else if (i === chosen && chosen !== data.ans) el.classList.add('wrong');
-  });
-  fb.classList.add('show');
-  fb.className = 'quiz-feedback show ' + (chosen===data.ans?'correct':'wrong');
-  fb.textContent = (chosen===data.ans ? '✓ Correct! ' : '✗ Not quite. ') + data.exp;
-  quizCorrect[id] = (chosen === data.ans);
-  const sec = quizToSection[id];
-  if (sec !== undefined) markSectionRequirement(sec, 'quiz');
-}
-
-['q1','q3','q4','q5','q6','q7'].forEach(buildQuiz);
-
-// ---------- gating engine ----------
-// each section's "requirements" are satisfied flags; markSectionRequirement flips one on,
-// then we check if the section's full requirement set is met.
-const reqState = {}; // e.g. reqState['3-quiz']=true, reqState['3-flips']=true
-
-function requirementsFor(n) {
-  if (n === 0) return ['match','read'];
-  if (n === 1) return ['quiz','read'];
-  if (n === 2) return ['match','read'];
-  if (n === 3) return ['quiz','flips','read'];
-  if (n === 4) return ['quiz','flips','read'];
-  if (n === 5) return ['quiz','flips','read'];
-  if (n === 6) return ['quiz','read'];
-  if (n === 7) return ['quiz','read'];
-  if (n === 8) return ['suite','read'];
-  return [];
-}
-
-// which read-check ids belong to which section, and whether each has been
-// opened (link clicked) before its checkbox is allowed to be ticked
-const readChecksNeeded = {
-  0: ['rc0a'],
-  1: ['rc1a'],
-  2: ['rc2a'],
-  3: ['rc3a'],
-  4: ['rc4a'],
-  5: ['rc5a'],
-  6: ['rc6a'],
-  7: ['rc7a'],
-  8: ['rc8a']
-};
-const readSectionOf = {}; // reverse lookup: 'rc0a' -> 0
-Object.entries(readChecksNeeded).forEach(([sec, ids]) => ids.forEach(id => readSectionOf[id] = parseInt(sec)));
-const openedLinks = new Set();
-
-function markOpened(id) {
-  openedLinks.add(id);
-}
-
-function markSectionRequirement(n, kind) {
-  reqState[n+'-'+kind] = true;
-  const need = requirementsFor(n);
-  const done = need.every(k => reqState[n+'-'+k]);
-  if (done) markDone(n);
-}
-
-function markDone(n) {
-  if (sectionDone.has(n)) return;
-  sectionDone.add(n);
-  const navDot = document.querySelector('.nav-item[data-section="'+n+'"]');
-  if (navDot) navDot.classList.add('done');
-  const nextBtn = document.getElementById('next-'+n);
-  if (nextBtn) nextBtn.removeAttribute('disabled');
-  // advance the unlock frontier past any contiguous run of completed sections
-  while (sectionDone.has(unlockedUpTo)) unlockedUpTo++;
-  updateProgress();
-  if (typeof saveProgress === 'function') saveProgress(n);
-}
-
-function goTo(n) {
-  if (n > unlockedUpTo) {
-    const item = document.querySelector('.nav-item[data-section="'+n+'"]');
-    if (item) { item.classList.add('shake'); setTimeout(() => item.classList.remove('shake'), 350); }
-    return;
-  }
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('s'+n).classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(el => {
-    el.classList.remove('active');
-    if (parseInt(el.dataset.section) === n) el.classList.add('active');
-  });
-  window.scrollTo(0,0);
-}
-
-document.querySelectorAll('.nav-item').forEach(el => {
-  el.addEventListener('click', () => goTo(parseInt(el.dataset.section)));
-});
-
-function updateProgress() {
-  const pct = Math.round((sectionDone.size / SECTIONS) * 100);
-  document.getElementById('prog-pct').textContent = pct + '%';
-  document.getElementById('prog-fill').style.width = pct + '%';
-}
-
-// disable every Next button up front; markDone() re-enables as sections are completed
-document.querySelectorAll('.nav-buttons .btn-primary[id^="next-"]').forEach(b => b.setAttribute('disabled', 'true'));
-
-function toggleRead(id) {
-  const el = document.getElementById(id);
-  const alreadyChecked = el.classList.contains('checked');
-  if (!alreadyChecked && !openedLinks.has(id)) {
-    // hasn't opened the actual reading yet — nudge instead of allowing a free check
-    el.classList.add('shake');
-    setTimeout(() => el.classList.remove('shake'), 350);
-    return;
-  }
-  el.classList.toggle('checked');
-  const sec = readSectionOf[id];
-  if (sec === undefined) return;
-  const needed = readChecksNeeded[sec];
-  const allChecked = needed.every(rid => document.getElementById(rid).classList.contains('checked'));
-  if (allChecked) markSectionRequirement(sec, 'read');
-}
-
-function checkMatch(sel, resultId) {
-  const correct = sel.dataset.answer;
-  sel.classList.remove('correct','wrong');
-  const why = sel.parentElement.querySelector('.match-why');
-  if (why) why.style.display = 'none';
-  if (sel.value === '') return;
-  sel.classList.add(sel.value === correct ? 'correct' : 'wrong');
-  if (why) {
-    const ok = sel.value === correct;
-    why.className = 'match-why ' + (ok ? 'ok' : 'hint');
-    why.textContent = (ok ? '✓ ' : 'Hint: ') + (ok ? sel.dataset.why : sel.dataset.hint);
-    why.style.display = 'block';
-  }
-  const container = sel.closest('div[id^="match-rows"]');
-  const selects = container.querySelectorAll('.match-select');
-  const allCorrect = [...selects].every(s => s.value === s.dataset.answer);
-  document.getElementById(resultId).style.display = allCorrect ? 'block' : 'none';
-  if (allCorrect) {
-    const sec = resultId === 'match-result-0' ? 0 : (resultId === 'match-result-2' ? 2 : null);
-    if (sec !== null) markSectionRequirement(sec, 'match');
-  }
-}
-
-function flipAndTrack(cardEl, flipId, section) {
-  cardEl.classList.toggle('flipped');
-  flipsSeen[section].add(flipId);
-  if (flipsNeeded[section].every(id => flipsSeen[section].has(id))) {
-    markSectionRequirement(section, 'flips');
-  }
-}
-
-function updatePassK() {
-  const p = parseInt(document.getElementById('pslider').value,10) / 100;
-  const k = parseInt(document.getElementById('kslider').value,10);
-  document.getElementById('pval').textContent = Math.round(p*100) + '%';
-  document.getElementById('kval').textContent = k;
-  const atK = (1 - Math.pow(1-p, k)) * 100;
-  const hatK = Math.pow(p, k) * 100;
-  document.getElementById('passatk').textContent = atK.toFixed(1) + '%';
-  document.getElementById('passhatk').textContent = hatK.toFixed(1) + '%';
-  drawPassKChart(p, k);
-}
-
-function drawPassKChart(p, kSel) {
-  const svg = document.getElementById('passk-svg');
-  if (!svg) return;
-  const W = 560, H = 230, L = 40, R = 14, T = 12, B = 32, KMAX = 10;
-  const x = k => L + (k - 1) * (W - L - R) / (KMAX - 1);
-  const y = v => T + (1 - v) * (H - T - B);
-  let g = '';
-  [0, 0.25, 0.5, 0.75, 1].forEach(v => {
-    g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--border)"/>`;
-    g += `<text x="${L-6}" y="${y(v)+4}" text-anchor="end" style="fill:var(--text-3);font-size:11px">${v*100}%</text>`;
-  });
-  for (let k = 1; k <= KMAX; k++) g += `<text x="${x(k)}" y="${H-B+16}" text-anchor="middle" style="fill:var(--text-3);font-size:11px">${k}</text>`;
-  g += `<text x="${(L+W-R)/2}" y="${H-2}" text-anchor="middle" style="fill:var(--text-3);font-size:11px">k (number of trials)</text>`;
-  g += `<line x1="${x(kSel)}" x2="${x(kSel)}" y1="${T}" y2="${H-B}" style="stroke:var(--text-3);stroke-dasharray:3 3"/>`;
-  g += `<line x1="${L}" x2="${W-R}" y1="${y(p)}" y2="${y(p)}" style="stroke:var(--text-3);stroke-dasharray:6 4;stroke-width:1.5"/>`;
-  const line = (f, color) => {
-    let d = '', dots = '';
-    for (let k = 1; k <= KMAX; k++) {
-      d += (k === 1 ? 'M' : 'L') + x(k) + ' ' + y(f(k)) + ' ';
-      dots += `<circle cx="${x(k)}" cy="${y(f(k))}" r="${k === kSel ? 5 : 2.5}" style="fill:${color}"/>`;
-    }
-    return `<path d="${d}" style="fill:none;stroke:${color};stroke-width:2.5"/>` + dots;
-  };
-  g += line(k => 1 - Math.pow(1 - p, k), 'var(--accent)');
-  g += line(k => Math.pow(p, k), 'var(--coral)');
-  svg.innerHTML = g;
-}
-
-function buildOutcomeTable() {
-  const body = document.getElementById('outcome-body');
-  if (!body) return;
-  const p = 0.75;
-  let rows = '';
-  for (let m = 7; m >= 0; m--) {
-    const runs = [4, 2, 1].map(b => (m & b) ? 1 : 0);
-    const passes = runs.reduce((a, b) => a + b, 0);
-    const prob = runs.reduce((acc, r) => acc * (r ? p : 1 - p), 1);
-    const atOk = passes > 0, hatOk = passes === 3;
-    const cls = hatOk ? 'all-pass' : (!atOk ? 'all-fail' : 'only-at');
-    const boxes = runs.map(r => `<span class="trial ${r ? 't-pass' : 't-fail'}">${r ? '✓' : '✗'}</span>`).join('');
-    const expr = runs.map(r => r ? '0.75' : '0.25').join(' × ');
-    rows += `<tr class="${cls}"><td>${boxes}</td><td>${expr} = ${(prob*100).toFixed(1)}%</td>` +
-      `<td class="${atOk ? 'yes' : 'no'}">${atOk ? 'yes' : 'no'}</td><td class="${hatOk ? 'yes' : 'no'}">${hatOk ? 'yes' : 'no'}</td></tr>`;
-  }
-  body.innerHTML = rows;
-}
-buildOutcomeTable();
-updatePassK();
-
-function updateSuite() {
-  const rows = [1,2,3,4].map(i => ({
-    input: document.getElementById('tc'+i+'-in').value.trim(),
-    cond: document.getElementById('tc'+i+'-cond').value.trim(),
-    grader: document.getElementById('tc'+i+'-grader').value
-  }));
-  const preview = document.getElementById('suite-preview');
-  let html = '';
-  const graderLabel = { code: 'code-based', model: 'model-based', human: 'human review', '': '(not chosen)' };
-  rows.forEach((r,i) => {
-    html += `<span class="c">## Test case ${i+1}</span>\n`;
-    html += `<span class="y">input:</span> ${esc(r.input || '(empty)')}\n`;
-    html += `<span class="y">pass_if:</span> ${esc(r.cond || '(empty)')}\n`;
-    html += `<span class="y">grader:</span> ${graderLabel[r.grader]}\n\n`;
-  });
-  preview.innerHTML = html;
-}
-['1','2','3','4'].forEach(i => {
-  document.getElementById('tc'+i+'-in').addEventListener('input', updateSuite);
-  document.getElementById('tc'+i+'-cond').addEventListener('input', updateSuite);
-});
-updateSuite();
-
-function checkSuite() {
-  const rows = [1,2,3,4].map(i => ({
-    input: document.getElementById('tc'+i+'-in').value.trim(),
-    cond: document.getElementById('tc'+i+'-cond').value.trim(),
-    grader: document.getElementById('tc'+i+'-grader').value
-  }));
-  const res = document.getElementById('suite-result');
-  let issues = [];
-  rows.forEach((r,i) => {
-    if (!r.input) issues.push(`test case ${i+1} is missing an input`);
-    else if (!r.cond) issues.push(`test case ${i+1} is missing a pass/fail condition`);
-    else if (r.cond.length < 20) issues.push(`test case ${i+1}'s condition looks too short to be checkable`);
-    else if (!/\d|all|every|exactly|at least|under|over|must|only|no more than/i.test(r.cond)) issues.push(`test case ${i+1}'s condition may be too vague — try adding a number or a word like "every"/"exactly"/"at least"`);
-    if (!r.grader) issues.push(`test case ${i+1} needs a grading method picked (§2: code / model / human)`);
-  });
-  const graderCounts = {};
-  rows.forEach(r => { if (r.grader) graderCounts[r.grader] = (graderCounts[r.grader]||0)+1; });
-  if (Object.keys(graderCounts).length === 1 && rows.every(r => r.grader)) {
-    issues.push(`all 4 cases use the same grading method — is that really the best fit for each one, or just the easiest to reach for?`);
-  }
-  if (issues.length === 0) {
-    res.style.color = 'var(--success)';
-    res.textContent = '✓ Looks solid — concrete, checkable conditions, sensible grading methods across all 4 cases.';
-    markSectionRequirement(8, 'suite');
-  } else {
-    res.style.color = 'var(--danger)';
-    res.textContent = 'Fix: ' + issues.join('; ') + '.';
-  }
-}
-
-function buildChecklist(id, items) {
-  const el = document.getElementById(id);
-  el.innerHTML = items.map((item,i) =>
-    `<label class="checklist-item" id="${id}-${i}">
-      <input type="checkbox" onchange="toggleChecklist('${id}-${i}', this.checked); checkAllDone()">
-      ${item}
-    </label>`
-  ).join('');
-}
-
-function toggleChecklist(id, done) {
-  document.getElementById(id).classList.toggle('done', done);
-}
-
-function checkAllDone() {
-  const all = document.querySelectorAll('#s9 input[type=checkbox]');
-  const done = [...all].every(c => c.checked);
-  document.getElementById('checklist-done').style.display = done ? 'block' : 'none';
-  if (done) markDone(9);
-}
-
-buildChecklist('checklist-core', [
-  'Suite includes at least one deliberately hard case (capability) and one already-solved case (regression)',
-  'Every test case has a concrete, checkable pass/fail condition — not "looks good"',
-  'At least one check is deterministic (code-based) wherever a computable answer exists',
-  'Outcomes are checked, not just the literal text the skill outputs',
-]);
-buildChecklist('checklist-lab', [
-  'Judge rubric grades one dimension per call and allows an "Unknown" answer',
-  'Judge scores have been spot-checked against a human read at least once',
-  'A held-out set exists that the optimizer never sees, to catch overfitting',
-  'Any rewritten instruction has been tested across every model you plan to deploy with',
-]);
-
-updateProgress();
-
-// ─── Page config ─────────────────────────────────────────────────────────────
+<script>
 const PRELAB_ID = 'prelab-3'
 const PRELAB_LABEL = 'Prelab 3'
-const MAX_SECTION = 9
+const MAX_SECTION = 11
 const DASHBOARD_MILESTONES = {
-  2: 'section-1-foundations',
-  5: 'section-2-deepdive',
-  7: 'section-3-bestpractices',
-  9: 'activities-complete',
+  2: 'module-1-foundations',
+  5: 'module-2-tradeoffs',
+  8: 'module-3-best-practices',
+  11: 'activities-complete',
 }
 
-// Boot
+const QUIZZES = {
+  q11: {
+    q: 'In a Python-hosted multi-agent workflow, what actually happens during a "handoff" from a supervisor to a Reader subagent?',
+    opts: [
+      'The API server opens a direct connection between two separate copies of the model.',
+      'Your script reads the supervisor\'s structured output (e.g. <code>sub_query_1</code>) and passes it as input to a separate model call configured with the Reader\'s prompt.',
+      'The Reader automatically inherits the supervisor\'s whole conversation and instructions.',
+    ],
+    ans: 1,
+    exp: 'The API is stateless, so your orchestrator carries every handoff explicitly.',
+    hint: 'Remember Week 2: who holds state between calls?',
+  },
+  q13: {
+    q: 'A downstream Synthesizer starts citing a distractor paper that only Reader B was supposed to look at. The pipeline appends every agent\'s full output to one shared <code>messages</code> list. What\'s the best fix?',
+    opts: [
+      'Give the Synthesizer a longer system prompt telling it to ignore distractors.',
+      'Switch to context isolation: build a fresh, minimal payload for each agent and pass the Synthesizer only the Readers\' typed findings.',
+      'Raise the temperature so the Synthesizer explores other documents.',
+      'Add more Readers so each distractor is outvoted.',
+    ],
+    ans: 1,
+    exp: 'Shared history leaked the distractor into the Synthesizer\'s context. Scoped payloads keep each agent\'s view to what its job needs.',
+    hint: 'How did the distractor get into the Synthesizer\'s context in the first place?',
+  },
+  q21: {
+    q: 'Why is a separate critic subagent usually better at catching made-up citations than a self-critique loop?',
+    opts: [
+      'The critic has a bigger context window than the generator.',
+      'The critic starts with a fresh context and a different, skeptical goal, so it has no earlier output to defend.',
+      'Multi-agent systems automatically turn off temperature sampling.',
+    ],
+    ans: 1,
+    exp: 'Independence is the point: a reviewer that didn\'t write the draft doesn\'t share its blind spots.',
+    hint: 'Recall why self-critique stalled in Week 2.',
+  },
+  q31: {
+    q: 'Your router gives documents 1–3 to Reader A, but neither gold document is in that slice. What design stops Reader A from inventing a citation?',
+    opts: [
+      'Set <code>max_output_tokens</code> to 40 so it can\'t write long sentences.',
+      'Add an escape hatch (<code>evidence_found: bool</code>, <code>quote: Optional[str] = None</code>) and tell the Reader to return <code>evidence_found=False</code> when nothing answers the sub-query.',
+      'Tell Reader A to pick whichever sentence shares the most keywords with the sub-query.',
+    ],
+    ans: 1,
+    exp: 'If "not found" is a valid output, the model doesn\'t have to invent something to fill a required field.',
+    hint: 'Which option makes "nothing here" a legal answer?',
+  },
+  q42: {
+    q: 'What must your orchestrator pass to the critic so it can catch both invented quotes and upstream decomposition drift?',
+    opts: [
+      'Only the synthesizer\'s final paragraph, with instructions to check grammar and tone.',
+      'The original question, the synthesizer\'s draft with citations, and the cited source documents, followed by a deterministic substring check on all quotes.',
+      'Only the supervisor\'s sub-queries, without the draft.',
+    ],
+    ans: 1,
+    exp: 'The original question catches drift, the sources catch unsupported claims, and the Python check makes sure quotes are verbatim.',
+    hint: 'The critic needs to compare the draft against both the question and the evidence.',
+  },
+}
+
+const SELECT_OPTIONS = {
+  topo: [['seq', 'Sequential pipeline'], ['fan', 'Supervisor fan-out/in'], ['eval', 'Evaluator–optimizer'], ['debate', 'Peer collaboration / debate']],
+  cost: [['tokens', 'Token multiplication'], ['latency', 'Latency multiplication'], ['propagation', 'Upstream error propagation']],
+  arch: [['single', 'Single agent + deterministic guardrails'], ['multi', 'Multi-agent (isolated workers + critic)']],
+  lvl: [['agent', 'Agent-level evaluation'], ['system', 'System-level evaluation'], ['loop', 'ADK LoopAgent'], ['parallel', 'ADK ParallelAgent']],
+  gap1: [['docs', 'docs  # all 10 raw documents'], ['findings', '[finding_a, finding_b]  # only the typed Reader findings'], ['plan', 'plan']],
+  gap2: [['question', 'question  # the original user query'], ['ok', '"Looks good"'], ['none', 'None']],
+  gap3: [['verify', 'verify_verbatim_quotes  # deterministic Python check'], ['again', 'ask_critic_again'], ['sleep', 'sleep_4s']],
+}
+
+const val = id => document.getElementById(id).value
+const CHECKS = {
+  pipeline() {
+    const d = val('p3-decomp'), r = val('p3-reader'), s = val('p3-synth')
+    const issues = []
+    if (!/question|query/i.test(d)) issues.push('decomposer: say it takes the research question')
+    if (!/sub_?quer|list|sub-?question/i.test(d)) issues.push('decomposer: name the typed field(s) it outputs, e.g. sub_queries: list[str]')
+    if (!/\d/.test(r)) issues.push('readers: give how many abstracts each Reader sees')
+    if (!/bool|found|optional|none|null/i.test(r)) issues.push('readers: add an escape hatch, e.g. relevant_trial_found: bool with Optional fields')
+    if (!/finding|object|validated|typed|structured/i.test(s)) issues.push('synthesizer: say it receives the typed Reader findings')
+    if (!/exclud|not|never|raw|distractor|only/i.test(s)) issues.push('synthesizer: say what raw input is kept out')
+    return issues.length
+      ? { ok: false, msg: 'Almost. Fix: ' + issues.join('; ') + '.' }
+      : { ok: true, msg: '✓ Clear boundaries: a typed plan, small isolated slices with an escape hatch, and a synthesizer that never sees raw distractors.' }
+  },
+}
 </script>
+<script src="../js/prelab-kit.js"></script>
 <script src="../js/prelab.js"></script>
 <script>
 injectTopNav()

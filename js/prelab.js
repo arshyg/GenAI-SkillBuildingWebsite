@@ -70,6 +70,7 @@ async function restoreProgress() {
   })
 
   while (sectionDone.has(unlockedUpTo)) unlockedUpTo++
+  if (typeof Kit !== 'undefined') Kit.refreshChrome()
   if (unlockedUpTo > 0) goTo(Math.min(unlockedUpTo, MAX_SECTION))
 }
 

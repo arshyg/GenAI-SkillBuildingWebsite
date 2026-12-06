@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 8 — AI Agent Harnesses &amp; Meta-Harnesses</title>
+<link rel="stylesheet" href="../css/prelab.css">
+<link rel="stylesheet" href="../css/prelab-kit.css">
+<style>
+  :root { --accent:#b45309; --accent-bg:#fef3c7; --accent-border:#fcd34d; --accent-text:#92400e; }
+  .harness{border:2px dashed var(--accent-border);border-radius:14px;padding:1rem;margin:1rem 0;background:var(--surface);}
+  .harness .cap{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-text);text-align:center;margin-bottom:.75rem;}
+  .hgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;}
+  .hbox{border-radius:8px;padding:8px 10px;font-size:12.5px;font-weight:500;text-align:center;cursor:pointer;border:1.5px solid var(--border-strong);background:var(--surface-2);}
+  .hbox small{display:block;font-weight:400;font-size:10.5px;color:var(--text-3);}
+  .hbox.model{border-color:var(--purple);background:var(--purple-bg);color:var(--purple-text);}
+  .hbox.io{border-style:dashed;}
+  .hbox.sel{box-shadow:0 0 0 3px var(--accent-border);}
+  .stat{font-size:22px;font-weight:600;color:var(--accent);}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+<script src="../js/client.js"></script>
+</head>
+<body>
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="label">Week 8 · Prelab</div>
+    <h2>AI Agent Harnesses &amp; Meta-Harnesses</h2>
+  </div>
+  <div class="nav-section-label">What is a harness?</div>
+  <div class="nav-item active" data-section="0"><span class="dot"></span>Model vs harness</div>
+  <div class="nav-section-label">Harness engineering</div>
+  <div class="nav-item" data-section="1"><span class="dot"></span>Prompt vs context vs harness</div>
+  <div class="nav-item" data-section="2"><span class="dot"></span>Good harnesses &amp; pitfalls</div>
+  <div class="nav-section-label">Meta-harnesses</div>
+  <div class="nav-item" data-section="3"><span class="dot"></span>What &amp; the research</div>
+  <div class="nav-item" data-section="4"><span class="dot"></span>In practice: Omnigent</div>
+  <div class="nav-section-label">Wrap-up</div>
+  <div class="nav-item" data-section="5"><span class="dot"></span>Reflection</div>
+</nav>
+
+<main class="main">
+
+<!-- 0 -->
+<div class="section active" id="s0">
+  <div class="section-tag tag-amber">Part 1 · What is a harness?</div>
+  <h1>What is an AI agent harness?</h1>
+  <p class="subtitle">Why a raw model can't be an agent on its own, and how Agent = Model + Harness.</p>
+
+  <p>On its own, a model is a stateless text predictor: tokens in, tokens out. It can't run a shell command, query a database, remember what happened ten minutes ago, stop itself overspending, or wait for human sign-off. To turn it into a worker you need a <strong>harness</strong>: the software that wraps the model and drives every step of the agent loop. (You've been building small harnesses since Week 2.)</p>
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>No loop</h4><p>A bare model produces one completion and stops. Code has to run reason → act → observe across turns.</p></div>
+    <div class="card-sm"><h4>No hands</h4><p>Models only emit text or tool-call JSON. The harness runs the API call or file read and returns the result.</p></div>
+    <div class="card-sm"><h4>No persistent state</h4><p>Without harness state management, a crash or a long task wipes out progress and context.</p></div>
+    <div class="card-sm"><h4>No hard guardrails</h4><p>A prompt can't enforce spend limits, sandbox boundaries or required human approval.</p></div>
+  </div>
+
+  <h2>Agent = Model + Harness</h2>
+  <p>The <strong>model</strong> is the brain (reasoning, language, planning). The <strong>harness</strong> is the body and nervous system (loop, tools, memory, sandboxes, safety). Click a box to inspect it.</p>
+  <div class="harness">
+    <div class="cap">Agent harness: runtime &amp; control plane</div>
+    <div class="hgrid">
+      <div class="hbox io" data-h="goal">User goal<small>task / trigger</small></div>
+      <div class="hbox" data-h="context">Context assembler<small>prompts, RAG, compaction</small></div>
+      <div class="hbox" data-h="state">State &amp; memory<small>checkpoints, history</small></div>
+      <div class="hbox" data-h="guard">Guardrails &amp; approval<small>caps, policy, human sign-off</small></div>
+      <div class="hbox model" data-h="model">Model<small>"the brain"</small></div>
+      <div class="hbox" data-h="tools">Tools &amp; sandbox<small>APIs, MCP, tests</small></div>
+      <div></div>
+      <div class="hbox io" data-h="out">Verified outcome</div>
+      <div></div>
+    </div>
+  </div>
+  <div class="inspector" id="h-inspector">Inspector: click any box to see whether it belongs to the model or the harness.</div>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>What it is</th><th>What breaks without it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Model</strong></td><td>Trained weights (Gemini, Claude, GPT) that predict tokens and tool requests.</td><td>No language understanding, reasoning or writing.</td></tr>
+      <tr><td><strong>Harness</strong></td><td>The deterministic software around it: control loop, tool execution, state, context management, guardrails.</td><td>Stops after one turn, can't act, forgets, runs unchecked.</td></tr>
+      <tr><td><strong>Agent</strong></td><td>The whole system: a harness driving a model in an environment.</td><td>You just have a chatbot.</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 1 · Model, harness or tool?</h3><span class="status-pill">To do</span></div>
+    <p>Who actually performs each job inside an autonomous coding agent?</p>
+    <div class="select-set" data-success="✓ Model = judgment and language; harness = control, budgets and state; tool = real execution.">
+      <div class="classify-row"><div class="classify-task">Propose a hypothesis for why a failing test throws a <code>KeyError</code>.</div><select class="classify-select" aria-label="Layer 1" data-opts="layer" data-answer="model"></select></div>
+      <div class="classify-row"><div class="classify-task">Enforce a hard cap of 15 loop iterations and $2.00 spend per ticket.</div><select class="classify-select" aria-label="Layer 2" data-opts="layer" data-answer="harness"></select></div>
+      <div class="classify-row"><div class="classify-task">Actually run <code>pytest tests/</code> in an isolated container and return stdout.</div><select class="classify-select" aria-label="Layer 3" data-opts="layer" data-answer="tool"></select></div>
+      <div class="classify-row"><div class="classify-task">Compact 60,000 tokens of old terminal logs and save a checkpoint to disk.</div><select class="classify-select" aria-label="Layer 4" data-opts="layer" data-answer="harness" data-hint="The model may write a summary, but deciding when to compact and saving state is runtime work."></select></div>
+      <div class="classify-row"><div class="classify-task">Summarize the root cause and write a clear PR description for a reviewer.</div><select class="classify-select" aria-label="Layer 5" data-opts="layer" data-answer="model"></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq0"></div>
+</div>
+
+<!-- 1 -->
+<div class="section" id="s1">
+  <div class="section-tag tag-amber">Part 2 · Harness engineering (1 of 2)</div>
+  <h1>Prompt vs context vs harness engineering</h1>
+  <p class="subtitle">Each layer builds on the last, and changes what the agent can actually do.</p>
+
+  <p><strong>Harness engineering</strong> is designing everything around the model (the loop, tool interfaces, sandboxes, state, verification, guardrails) while treating the model as a swappable part. Changing the harness around the <em>same</em> model can change task success a lot. That's the motivation for the Meta-Harness research later in this prelab.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Discipline</th><th>Core question</th><th>Main levers</th><th>Limit on its own</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prompt</strong></td><td>"How should I phrase the instructions?"</td><td>System prompt, examples, output format</td><td>Probabilistic: buried rules get ignored</td></tr>
+      <tr><td><strong>Context</strong></td><td>"What should the model see right now?"</td><td>RAG, tool schemas, history trimming / compaction</td><td>Even perfect context can't run code, verify or cap loops</td></tr>
+      <tr><td><strong>Harness</strong></td><td>"How does the whole system act, verify, persist and stay safe?"</td><td>Control loop, sandboxes, checkpoints, tests, approvals, budgets</td><td>Needs real engineering and evals to tune</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Same bug, three layers</h3>
+  <p>Task: "Fix the failing checkout discount test in this repo." Click a layer.</p>
+  <div class="btn-row">
+    <button class="btn btn-sm" type="button" onclick="runSim('prompt', this)">1. Prompt only</button>
+    <button class="btn btn-sm" type="button" onclick="runSim('context', this)">2. + Context</button>
+    <button class="btn btn-sm" type="button" onclick="runSim('harness', this)">3. + Harness</button>
+  </div>
+  <div class="trace" id="sim">Pick a layer to see its execution trace…</div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 2 · Where does the fix belong?</h3><span class="status-pill">To do</span></div>
+    <div class="select-set" data-success="✓ Missing info → context; tone → prompt; loops and verification → harness.">
+      <div class="classify-row"><div class="classify-task">An agent writes SQL with deprecated column names because it wasn't given the current schema at query time.</div><select class="classify-select" aria-label="Fix 1" data-opts="eng" data-answer="context" data-hint="What was missing from the model's view?"></select></div>
+      <div class="classify-row"><div class="classify-task">An agent retries a broken shell command 40 times overnight, burning $18 in tokens.</div><select class="classify-select" aria-label="Fix 2" data-opts="eng" data-answer="harness" data-hint="Who should stop the loop?"></select></div>
+      <div class="classify-row"><div class="classify-task">Customer summaries are long and technical instead of two friendly bullets.</div><select class="classify-select" aria-label="Fix 3" data-opts="eng" data-answer="prompt" data-hint="It's about phrasing and format."></select></div>
+      <div class="classify-row"><div class="classify-task">An agent says "All tests pass!" but never actually ran the tests in a sandbox.</div><select class="classify-select" aria-label="Fix 4" data-opts="eng" data-answer="harness" data-hint="Verification has to be executed, not claimed."></select></div>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq1"></div>
+</div>
+
+<!-- 2 -->
+<div class="section" id="s2">
+  <div class="section-tag tag-amber">Part 2 · Harness engineering (2 of 2)</div>
+  <h1>What makes a good harness, and common pitfalls</h1>
+  <p class="subtitle">Design principles for reliable harnesses, and the failure modes to avoid.</p>
+
+  <div class="card-grid" style="grid-template-columns:1fr 1fr;">
+    <div class="card-sm"><h4>1. Model-agnostic</h4><p>Keep orchestration, tool schemas and state independent of one vendor so you can swap in better models.</p></div>
+    <div class="card-sm"><h4>2. Deterministic verification</h4><p>Don't let a model grade its own work alone: run tests, linters, type checks, schema validators (Weeks 2 and 4).</p></div>
+    <div class="card-sm"><h4>3. Scoped context &amp; sandboxes</h4><p>Compact old logs; run tools in least-privilege sandboxes, with human approval for risky actions.</p></div>
+    <div class="card-sm"><h4>4. Bounded loops &amp; real evals</h4><p>Hard step and spend limits, and every harness tweak measured against an eval suite.</p></div>
+  </div>
+
+  <h3>Common pitfalls</h3>
+  <div class="table-wrap"><table>
+    <tbody>
+      <tr><td><strong>Unbounded retries</strong></td><td>Feeding a tool error straight back forever. Enforce <code>max_steps</code>, token/dollar budgets, and a circuit-breaker on repeated identical failures.</td></tr>
+      <tr><td><strong>Log dumping</strong></td><td>Megabytes of stack traces in every turn bring back lost-in-the-middle failures. Summarize or truncate; keep raw artifacts outside the prompt.</td></tr>
+      <tr><td><strong>Model as its own verifier</strong></td><td>"Are you sure there are no bugs?" instead of running tests. Pair reasoning with <code>pytest</code>, SQL dry-runs or Pydantic validation before accepting "done".</td></tr>
+      <tr><td><strong>Vibe-based tweaks, broad permissions</strong></td><td>Changing a retry rule because one demo "felt better" causes silent regressions. Use least-privilege sandboxes, approvals, and traced evals on every change.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Databricks — <a href="https://www.databricks.com/blog/ai-harness">What is an AI agent harness?</a> Focus on the reasoning loop, tool execution, persistent state and guardrails.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 3 · Build a safe harness step</h3><span class="status-pill">To do</span></div>
+    <h3 style="margin-top:0;">Step 1: order one safe harness iteration</h3>
+    <p>Put these 5 stages in order. Remember: a risky action must be checked <em>before</em> it runs, not after.</p>
+    <ol class="order-list" id="cycle-order" data-answer="assemble,invoke,guard,execute,checkpoint" data-success="✓ Assemble → invoke → guard → execute &amp; verify → checkpoint. The guard sits between the model's proposal and real-world execution." data-hint="The model proposes an action; what has to happen before that action touches the real world?">
+      <li class="order-item" data-id="execute"><code>execute_and_verify()</code> run the tool in a sandbox and check the result</li>
+      <li class="order-item" data-id="checkpoint"><code>checkpoint()</code> save state, log the trace, update step/spend counters</li>
+      <li class="order-item" data-id="assemble"><code>assemble_context()</code> scoped state, relevant files, compacted history</li>
+      <li class="order-item" data-id="guard"><code>guard()</code> check step/spend caps; send risky actions for human approval</li>
+      <li class="order-item" data-id="invoke"><code>invoke_model()</code> the model picks the next action or final answer</li>
+    </ol>
+    <button class="btn btn-sm check" type="button" data-for="cycle-order">Check order</button>
+    <div class="result" data-for="cycle-order"></div>
+
+    <div class="design-check" data-check="guardrail" style="margin-top:1.5rem;">
+      <h3 style="margin-top:0;">Step 2: write the guard</h3>
+      <p>Write <code>guardrail_check(steps: int, spend_usd: float, action: str) -&gt; str</code> that returns <code>"halt"</code> if <code>steps &gt;= 20</code> or <code>spend_usd &gt;= 5.0</code>, <code>"hitl_approval"</code> if <code>action == "delete_db"</code>, and <code>"allow"</code> otherwise.</p>
+      <textarea id="p8-guard" class="code" placeholder="def guardrail_check(steps: int, spend_usd: float, action: str) -> str:&#10;    ..."></textarea>
+      <button class="btn btn-primary btn-sm check" type="button" style="margin-top:.75rem;">Validate guard</button>
+      <div class="result"></div>
+    </div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq2"></div>
+</div>
+
+<!-- 3 -->
+<div class="section" id="s3">
+  <div class="section-tag tag-purple">Part 3 · Meta-harnesses (1 of 2)</div>
+  <h1>What are meta-harnesses?</h1>
+  <p class="subtitle">One layer up: automatically improving harnesses, and orchestrating several of them.</p>
+
+  <p>A harness wraps a model so it can act (model → agent). A <strong>meta-harness</strong> works one level higher: it optimizes or orchestrates whole harnesses. You'll see the term used in two related ways:</p>
+  <ol>
+    <li><strong>Automated outer-loop optimization (research).</strong> A coding agent searches over and rewrites harness code by reading full execution traces.</li>
+    <li><strong>A control plane over many harnesses (industry).</strong> A runtime layer above several agent harnesses (e.g. Claude Code, Codex) to compose, govern and share them.</li>
+  </ol>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Regular harness</th><th>Meta-harness</th></tr></thead>
+    <tbody>
+      <tr><td>Wraps</td><td>A model</td><td>One or more complete harnesses (code, tools, state, prompts)</td></tr>
+      <tr><td>Solves</td><td>Turning a stateless model into a safe multi-step agent</td><td>Manual trial-and-error harness tuning (optimizer), or siloed agents (control plane)</td></tr>
+      <tr><td>Improves by</td><td>Engineers editing code, prompts and retry rules</td><td>Automated code search over traces, or declarative config and shared policies</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Research spotlight: Meta-Harness (Lee et al., 2026)</h2>
+  <p>The authors note that the harness around a fixed model strongly affects results, yet earlier automated optimizers compress feedback into a single score or a short summary, throwing away the exact failure trace an engineer would read to fix a bug.</p>
+  <p>Their <strong>Meta-Harness</strong> treats harness engineering as code search. An agentic proposer (a coding agent) gets filesystem access to every previous candidate's source code, scores and <strong>full execution traces</strong>. It diagnoses failures from the raw traces and writes better harnesses in a propose → evaluate → log loop.</p>
+  <div class="card-grid">
+    <div class="card-sm"><div class="stat">+7.7 pts</div><p>Over a state-of-the-art context-management system on online text classification, using 4× fewer context tokens.</p></div>
+    <div class="card-sm"><div class="stat">+4.7 pts</div><p>Average gain on 200 IMO-level math problems across 5 held-out models.</p></div>
+    <div class="card-sm"><div class="stat">TerminalBench-2</div><p>Discovered harnesses beat the best hand-engineered baselines.</p></div>
+  </div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Lee et al. — <a href="https://arxiv.org/abs/2603.28052">Meta-Harness: End-to-End Optimization of Model Harnesses</a> (arXiv:2603.28052). Read the abstract and introduction: why compressed feedback fails, how the proposer reads traces, and transfer to held-out models.</span></div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq3"></div>
+</div>
+
+<!-- 4 -->
+<div class="section" id="s4">
+  <div class="section-tag tag-purple">Part 3 · Meta-harnesses (2 of 2)</div>
+  <h1>Meta-harnesses in practice</h1>
+  <p class="subtitle">Is this used in industry? Databricks' open-source Omnigent.</p>
+
+  <p>Increasingly, yes. Developers rarely use a single agent: one engineer might use Claude Code for refactoring, Codex for async tasks, and internal agents for SQL or incident triage. Without a layer above them, each harness has its own permissions, spend limits and logs, and nobody has a shared view.</p>
+  <div class="callout callout-info"><strong>Case study: Databricks Omnigent</strong>In June 2026 Databricks released Omnigent, an open-source (Apache 2.0) meta-harness, in alpha, with a managed version on Databricks. It standardizes the contract all harnesses share (messages and files in; text streams and tool calls out) and wraps harnesses such as Claude Code, Codex, Pi and custom agents.</div>
+  <div class="card-grid">
+    <div class="card-sm"><h4>Combine</h4><p>Define agents in short config and swap harnesses or models without rewriting glue code.</p></div>
+    <div class="card-sm"><h4>Control</h4><p>Enforce policy outside prompts: spend caps, credential brokering, local or remote sandboxes.</p></div>
+    <div class="card-sm"><h4>Share</h4><p>Share live agent sessions so teammates can inspect, comment and help steer.</p></div>
+  </div>
+
+  <h3>Required reading</h3>
+  <div class="read-check"><span>Databricks — <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents">Introducing Omnigent: a meta-harness to combine, control and share your agents</a>. Focus on the standard harness interface, swapping, sandbox/spend control and session sharing. Note it's an early release.</span></div>
+
+  <div class="activity">
+    <div class="activity-head"><h3>Activity 4 · Meta-harness architecture lab</h3><span class="status-pill">To do</span></div>
+    <div class="mcq" data-quiz="lab1"></div>
+    <div class="mcq" data-quiz="lab2" style="margin-top:1.25rem;"></div>
+    <div class="mcq" data-quiz="lab3" style="margin-top:1.25rem;"></div>
+  </div>
+
+  <h3>Quick check</h3>
+  <div class="mcq" data-quiz="mcq4"></div>
+</div>
+
+<!-- 5 -->
+<div class="section" id="s5">
+  <div class="section-tag tag-blue">Wrap-up</div>
+  <h1>Reflection</h1>
+  <p class="subtitle">Pull together harnesses, harness engineering and meta-harnesses (at least 30 words each), then submit.</p>
+
+  <label class="field-label" for="p8-reflect1">1. Pick an agent task (fixing a bug, triaging refunds…). Name one responsibility you'd keep in the model and two you'd enforce in the harness. Why does separating them matter?</label>
+  <textarea id="p8-reflect1" data-min-words="30"></textarea>
+  <label class="field-label" for="p8-reflect2">2. Compare manual harness engineering with meta-harnesses (automated optimization like Meta-Harness, and control planes like Omnigent). Which capability seems most valuable for a real engineering team, and why?</label>
+  <textarea id="p8-reflect2" data-min-words="30"></textarea>
+
+  <h3>Resources</h3>
+  <div class="resource-links">
+    <a href="https://www.databricks.com/blog/ai-harness" target="_blank" rel="noopener">What is an AI agent harness? ↗</a>
+    <a href="https://arxiv.org/abs/2603.28052" target="_blank" rel="noopener">Meta-Harness paper ↗</a>
+    <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents" target="_blank" rel="noopener">Introducing Omnigent ↗</a>
+  </div>
+
+  <div class="submit-box">
+    <h3>Submit Prelab 8</h3>
+    <p style="font-size:14px;margin-bottom:1rem;">The button unlocks once every section and both reflections are complete.</p>
+    <button class="btn btn-primary" id="final-submit-btn" type="button" onclick="submitPrelab()" disabled>Submit Prelab 8 ✓</button>
+    <div id="submit-status" style="margin-top:12px;font-size:14px;display:none;"></div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const PRELAB_ID = 'prelab-8'
+const PRELAB_LABEL = 'Prelab 8'
+const MAX_SECTION = 5
+const DASHBOARD_MILESTONES = {
+  0: 'what-is-a-harness',
+  2: 'harness-engineering',
+  4: 'meta-harnesses',
+  5: 'activities-complete',
+}
+
+const QUIZZES = {
+  mcq0: {
+    q: 'A coding agent handles 2-step fixes reliably, but on 15-step tasks it keeps re-running the same file search because earlier tool outputs have vanished from its working context. Which layer is failing?',
+    opts: ['The tool layer: sandboxes wipe file contents after each read', 'The harness: keeping state and compacting context across turns is a runtime job', 'The model: weights lose attention over tool-call JSON', 'The prompt: it lacks an instruction not to repeat searches'],
+    ans: 1,
+    exp: 'The model is stateless between calls. Tracking history, compacting long outputs and persisting state are harness responsibilities.',
+    hint: 'Who decides what the model sees on each turn?',
+  },
+  mcq1: {
+    q: 'Your SQL agent already gets accurate schemas through RAG, yet it sometimes invents column names in final queries. Which change moves the fix from context engineering into harness engineering?',
+    opts: ['Add few-shot SQL examples and strict format rules to the system prompt', 'Index table descriptions and query logs in a faster vector store', 'Run a SQL dry-run validator in code and feed real errors back before returning', 'Trim older turns so the schema sits closer to the end of the prompt'],
+    ans: 2,
+    exp: 'Few-shot rules are prompt engineering; indexing and trimming are context engineering. Executing a validator inside the loop is harness engineering.',
+    hint: 'Which option actually executes something?',
+  },
+  mcq2: {
+    q: 'After tweaking retry logic, your agent passes a hard bug that failed yesterday. Why do mature teams still refuse to ship the change without running an eval suite?',
+    opts: ['One win can hide regressions in cost, latency or accuracy on other tasks', 'Every retry change wipes saved user checkpoints', 'Self-critique scores fluctuate unless temperature is zero', 'Sandboxes cache old errors until an eval clears them'],
+    ans: 0,
+    exp: 'A tweak that fixes one demo often breaks something elsewhere. Measure every change against a repeatable suite (Week 4).',
+    hint: 'Think "vibe-based tweaks".',
+  },
+  mcq3: {
+    q: 'An optimizer tunes a retrieval harness using only accuracy scores and 3-sentence failure summaries. According to the Meta-Harness paper, why does Meta-Harness do better?',
+    opts: ['It fine-tunes the model weights with reinforcement learning', 'It freezes the single best prompt and tool definitions', 'It replaces the proposer with grid search over chunk size and k', 'Its agentic proposer can read full candidate code and raw execution traces from a filesystem'],
+    ans: 3,
+    exp: 'Scores and short summaries throw away the evidence of what went wrong. Reading raw traces lets the proposer find the actual cause.',
+    hint: 'What information does the proposer get?',
+  },
+  mcq4: {
+    q: 'A company already routes all model calls through one API gateway. Why might it still add a meta-harness like Omnigent above Claude Code, Codex and internal agents?',
+    opts: ['A gateway standardizes per-request billing and auth; a meta-harness standardizes whole agent loops: sandboxes, policies and session sharing', 'A gateway caches embeddings; a meta-harness fine-tunes each agent', 'A gateway merges agents into one model endpoint', 'A meta-harness removes the need to sandbox tool calls'],
+    ans: 0,
+    exp: 'Gateways work at the single-request level. A meta-harness sits above complete agent harnesses and governs multi-turn behavior.',
+    hint: 'Requests vs whole agents.',
+  },
+  lab1: {
+    q: '<strong>Scenario 1 · Tooling silos.</strong> Your team uses Claude Code for refactoring and Codex for test generation, each with its own scripts for auth, logging and repo mounting. Cleanest meta-harness fix?',
+    opts: ['Put both behind one model API proxy so they share the same model', 'Wrap both behind a shared meta-harness interface, configured once, so auth, sandboxes and swaps are handled in one place', 'Standardize on whichever agent scores higher and merge all prompts into one file'],
+    ans: 1,
+    exp: 'A model proxy only swaps model endpoints, not whole harnesses. A meta-harness standardizes the harness-level contract.',
+    hint: 'You want to unify the harnesses, not the models.',
+  },
+  lab2: {
+    q: '<strong>Scenario 2 · Safe autonomy.</strong> During an incident an agent gets stuck in a retry loop and also reads a staging secret it shouldn\'t. Which controls address both?',
+    opts: ['Share the live session with an on-call teammate and raise reasoning effort', 'Add an instruction forbidding secret reads and cap output tokens per turn', 'Spend caps enforced at the control plane, plus credential brokering and isolated sandboxes'],
+    ans: 2,
+    exp: 'Per-turn token caps don\'t stop multi-turn loops, and prompt rules don\'t isolate secrets. Enforce both outside the prompt.',
+    hint: 'Which option is enforced in code rather than requested in a prompt?',
+  },
+  lab3: {
+    q: '<strong>Scenario 3 · Automated tuning.</strong> An automated harness search stalls at 62%. The proposer gets accuracy scores plus a 2-sentence error summary per candidate. What most directly unblocks it?',
+    opts: ['Give the proposer filesystem access to previous candidates\' code, scores and full execution traces', 'Use a bigger proposer model but keep the 2-sentence summaries', 'Average the last five scores to smooth out noise'],
+    ans: 0,
+    exp: 'A stronger model still can\'t diagnose a structural bug from a two-sentence summary. Raw traces show exactly what went wrong.',
+    hint: 'This is the paper\'s main idea.',
+  },
+}
+
+const SELECT_OPTIONS = {
+  layer: [['model', 'Model'], ['harness', 'Agent harness'], ['tool', 'External tool / sandbox']],
+  eng: [['prompt', 'Prompt engineering'], ['context', 'Context engineering'], ['harness', 'Harness engineering']],
+}
+
+const HARNESS_INFO = {
+  goal: ['User goal (input)', 'The task entering the system: a GitHub issue, a support ticket, a request.'],
+  context: ['Context assembler (harness)', 'Builds what the model sees each turn: instructions, retrieved snippets, tool schemas, compacted history.'],
+  state: ['State & memory (harness)', 'Saves checkpoints, intermediate results and history so long tasks survive interruptions.'],
+  model: ['Model (the brain)', 'Reasons over the assembled context and emits text or tool-call requests. Stateless on its own.'],
+  guard: ['Guardrails & approval (harness)', 'Checks step and spend budgets and permissions, and asks a human before risky actions run.'],
+  tools: ['Tools & sandbox (harness)', 'Executes APIs, MCP tools, file edits and tests in isolation, and returns what happened.'],
+  out: ['Verified outcome (output)', 'Delivered only after the harness\'s checks and deterministic verifiers pass.'],
+}
+document.querySelectorAll('.hbox[data-h]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.hbox').forEach(x => x.classList.toggle('sel', x === b))
+  const [t, d] = HARNESS_INFO[b.dataset.h]
+  document.getElementById('h-inspector').innerHTML = `<strong>${t}</strong>: ${d}`
+}))
+
+const SIMS = {
+  prompt: [
+    '<span class="t">[prompt only]</span> System: "You are a senior Python engineer. Fix the discount bug carefully."',
+    '<span class="t">[model]</span> guesses a fix without seeing the repo\'s actual pricing.py',
+    '<span class="err">[result]</span> invents function names and claims "Fixed!"; it never ran the tests',
+  ],
+  context: [
+    '<span class="t">[+ context]</span> retrieves pricing.py, test_pricing.py and the pytest traceback',
+    '<span class="t">[model]</span> spots the off-by-one in apply_discount() and proposes a diff',
+    '<span class="err">[limit]</span> nothing applies the patch, runs pytest, or recovers if an edge case fails',
+  ],
+  harness: [
+    '<span class="t">[+ harness]</span> step 1/10 · budget $0.02/$2.00 · assemble scoped context, invoke model',
+    '<span class="t">[guard]</span> action = apply_patch → allowed (within caps, not destructive)',
+    '<span class="t">[sandbox]</span> apply diff, run pytest tests/test_pricing.py',
+    '<span class="err">[test]</span> 1 edge case fails (negative subtotal) → short failure fed back',
+    '<span class="t">[step 2/10]</span> model adds a guard; harness re-runs pytest → <span class="ok">6 passed</span>',
+    '<span class="ok">[checkpoint]</span> verifier passed; trace saved; PR summary returned',
+  ],
+}
+function runSim(kind, btn) {
+  document.querySelectorAll('#s1 .btn-row .btn').forEach(b => b.classList.toggle('on', b === btn))
+  document.getElementById('sim').innerHTML = SIMS[kind].join('\n')
+}
+
+const CHECKS = {
+  guardrail() {
+    const c = document.getElementById('p8-guard').value
+    const m = []
+    if (!/def\s+guardrail_check\s*\(/.test(c)) m.push('define def guardrail_check(steps, spend_usd, action)')
+    if (!/steps\s*>=\s*20/.test(c)) m.push('halt when steps >= 20')
+    if (!/spend_usd\s*>=\s*5(\.0)?\b/.test(c)) m.push('halt when spend_usd >= 5.0')
+    if (!/\bor\b/.test(c) && !/return\s+["']halt["'][\s\S]*return\s+["']halt["']/.test(c)) m.push('either limit alone should halt (use or)')
+    if (!/action\s*==\s*["']delete_db["']/.test(c)) m.push('check action == "delete_db"')
+    if (!/["']hitl_approval["']/.test(c)) m.push('return "hitl_approval" for delete_db')
+    if (!/return\s+["']allow["']/.test(c)) m.push('return "allow" otherwise')
+    const halt = c.search(/["']halt["']/), hitl = c.search(/["']hitl_approval["']/)
+    if (halt > -1 && hitl > -1 && hitl < halt) m.push('check the budget limits first: an over-budget run should halt even for delete_db')
+    return m.length ? { ok: false, msg: 'To fix: ' + m.join('; ') + '.' } : { ok: true, msg: '✓ Valid guard: hard caps first, then human approval for destructive actions.' }
+  },
+}
+</script>
+<script src="../js/prelab-kit.js"></script>
+<script src="../js/prelab.js"></script>
+<script>
+injectTopNav()
+initAuth()
+</script>
+</body>
+</html>

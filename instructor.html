@@ -128,11 +128,12 @@
           <th>Prelab 1</th>
           <th>Quiz 1</th>
           <th>Prelab 2</th>
-          <th>Quiz 2</th>
           <th>Prelab 3</th>
-          <th>Quiz 3</th>
           <th>Prelab 4</th>
-          <th>Quiz 4</th>
+          <th>Prelab 5</th>
+          <th>Prelab 7</th>
+          <th>Prelab 8</th>
+          <th>Prelab 9</th>
           <th>Last active</th>
         </tr>
       </thead>
@@ -149,13 +150,17 @@
 
 
   // Progress is saved as 'section-N' for each completed section
-  // Prelab 1 has sections 0-13, prelab 2 has 0-11, prelab 3 has 0-9, prelab 4 has 0-11
+  // Number of sections (MAX_SECTION + 1) in each prelab page
   // We calculate % as: sections completed / total sections
   const PRELAB_TOTALS = {
     'prelab-1': 14,
     'prelab-2': 12,
-    'prelab-3': 10,
-    'prelab-4': 12,
+    'prelab-3': 12,
+    'prelab-4': 11,
+    'prelab-5': 10,
+    'prelab-7': 6,
+    'prelab-8': 6,
+    'prelab-9': 9,
   }
 
   let allStudents = []
@@ -295,11 +300,12 @@
         <td>${prelabPctHtml(s.prelabPct['prelab-1'])}</td>
         <td>${quizScoreHtml(s.quiz, 'prelab-1-quiz')}</td>
         <td>${prelabPctHtml(s.prelabPct['prelab-2'])}</td>
-        <td>${quizScoreHtml(s.quiz, 'prelab-2-quiz')}</td>
         <td>${prelabPctHtml(s.prelabPct['prelab-3'])}</td>
-        <td>${quizScoreHtml(s.quiz, 'prelab-3-quiz')}</td>
         <td>${prelabPctHtml(s.prelabPct['prelab-4'])}</td>
-        <td>${quizScoreHtml(s.quiz, 'prelab-4-quiz')}</td>
+        <td>${prelabPctHtml(s.prelabPct['prelab-5'])}</td>
+        <td>${prelabPctHtml(s.prelabPct['prelab-7'])}</td>
+        <td>${prelabPctHtml(s.prelabPct['prelab-8'])}</td>
+        <td>${prelabPctHtml(s.prelabPct['prelab-9'])}</td>
         <td>${formatDate(s.lastActive)}</td>
       </tr>
     `).join('')

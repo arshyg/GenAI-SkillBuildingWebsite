@@ -1,4 +1,4 @@
-/* Shared by: prelabs/prelab1.html, prelabs/prelab2.html, prelabs/prelab3.html, prelabs/prelab4.html. Page-specific styles stay in each page. */
+/* Shared by every page in prelabs/. Prelabs 2–9 also load css/prelab-kit.css. Page-specific styles stay in each page. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; }
 .app { display: flex; min-height: 100vh; }

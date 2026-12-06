@@ -4,7 +4,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { extractConst } from './helpers.js'
 
-const PRELABS = [1, 2, 3, 4]
+// Prelab numbers match course weeks (there is no Week 6 prelab). Only Prelab 1 has a quiz so far.
+const PRELABS = [1, 2, 3, 4, 5, 7, 8, 9]
+const QUIZZES = [1]
 const studentDetailQuestions = extractConst('student-detail.html', 'QUIZ_QUESTIONS')
 const studentDetailQuizzes = extractConst('student-detail.html', 'QUIZ_CONFIG')
 const studentDetailPrelabs = extractConst('student-detail.html', 'PRELAB_CONFIG')
@@ -12,7 +14,7 @@ const dashboardPrelabs = extractConst('dashboard.html', 'PRELAB_CONFIG')
 const dashboardQuizzes = extractConst('dashboard.html', 'QUIZ_CONFIG')
 const instructorTotals = extractConst('instructor.html', 'PRELAB_TOTALS')
 
-for (const n of PRELABS) {
+for (const n of QUIZZES) {
   const quizPage = `quizzes/prelab${n}-quiz.html`
   const quizId = `prelab-${n}-quiz`
 
@@ -37,7 +39,22 @@ for (const n of PRELABS) {
     assert.equal(cfg.total, questions.length)
     assert.ok(dashboardQuizzes[quizId], `${quizId} listed in dashboard QUIZ_CONFIG`)
   })
+}
 
+test('every quiz listed on the dashboard and student-detail pages has a quiz page', () => {
+  assert.deepEqual(Object.keys(dashboardQuizzes).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
+  assert.deepEqual(studentDetailQuizzes.map(q => q.id).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
+  assert.deepEqual(Object.keys(studentDetailQuestions).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
+})
+
+test('every prelab is listed on the dashboard, instructor and student-detail pages', () => {
+  const ids = PRELABS.map(n => `prelab-${n}`)
+  assert.deepEqual(Object.keys(dashboardPrelabs), ids)
+  assert.deepEqual(Object.keys(instructorTotals), ids)
+  assert.deepEqual(studentDetailPrelabs.map(p => p.id), ids)
+})
+
+for (const n of PRELABS) {
   test(`prelab ${n}: section count matches on every page`, () => {
     const prelabId = `prelab-${n}`
     const sections = extractConst(`prelabs/prelab${n}.html`, 'MAX_SECTION') + 1
