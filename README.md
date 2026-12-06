@@ -39,7 +39,10 @@ instructor.html       instructor view of all students
 student-detail.html   instructor view of one student
 prelabs/              one page per prelab
 quizzes/              one page per quiz
-js/client.js          Supabase client and esc(), loaded by every page
+css/app.css           styles shared by the dashboard, leaderboard and instructor pages
+css/prelab.css        styles shared by every prelab (each prelab keeps its own color theme inline)
+css/quiz.css          styles for every quiz page
+js/client.js          Supabase client, esc(), requireSession(), requireInstructor() and logout()
 js/prelab.js          shared prelab logic: auth, progress saving, activity autosave
 js/quiz.js            shared quiz logic: auth, grading, saving results
 tests/                Node tests (node --test)
@@ -60,6 +63,9 @@ copies stop matching.
 
 ## Conventions
 
+- Put styles used by more than one page in `css/`. Keep only page-specific styles in a page's `<style>`.
+- Pages check sign-in with `requireSession()` (or `requireInstructor()`) and log out with `logout()`
+  from `js/client.js`. Don't copy those into new pages.
 - Anything typed by a user or read from the database must go through `esc()`
   before it goes into `innerHTML`. Prefer `textContent` when there is no markup.
 - Branch per change and open a pull request into `main`. Don't push to `main` directly.
