@@ -1153,13 +1153,13 @@ watchAnswers(11, 'reflect');
 
 // ── MCP server preview ────────────────────────────────────────
 function updateMCPPreview() {
-  const name = document.getElementById('mcp-server-name').value || 'StudyServer';
-  const purpose = document.getElementById('mcp-server-purpose').value || 'Purpose here';
-  const t1 = document.getElementById('mcp-tool1').value || 'tool_one(params) — description';
-  const t2 = document.getElementById('mcp-tool2').value || 'tool_two(params) — description';
-  const r1 = document.getElementById('mcp-res1').value || 'resource_one — description';
-  const r2 = document.getElementById('mcp-res2').value || 'resource_two — description';
-  const p1 = document.getElementById('mcp-prompt1').value || 'prompt_one — description';
+  const name = esc(document.getElementById('mcp-server-name').value || 'StudyServer');
+  const purpose = esc(document.getElementById('mcp-server-purpose').value || 'Purpose here');
+  const t1 = esc(document.getElementById('mcp-tool1').value || 'tool_one(params) — description');
+  const t2 = esc(document.getElementById('mcp-tool2').value || 'tool_two(params) — description');
+  const r1 = esc(document.getElementById('mcp-res1').value || 'resource_one — description');
+  const r2 = esc(document.getElementById('mcp-res2').value || 'resource_two — description');
+  const p1 = esc(document.getElementById('mcp-prompt1').value || 'prompt_one — description');
   document.getElementById('mcp-preview').innerHTML =
     `<span class="c"># MCP Server: ${name}</span>\n<span class="c"># ${purpose}</span>\n\n` +
     `<span class="y">TOOLS</span> (actions with side effects)\n` +

@@ -964,10 +964,10 @@ function answerQuiz(id,chosen){
 
 // Activity 1 — Trip planner design
 function updateA1Preview(){
-  const n1=document.getElementById('sa1-name').value||'subagent-1';
-  const n2=document.getElementById('sa2-name').value||'subagent-2';
-  const n3=document.getElementById('sa3-name').value||'subagent-3';
-  const instr=document.getElementById('a1-instr').value||'(write your orchestrator instructions above)';
+  const n1=esc(document.getElementById('sa1-name').value||'subagent-1');
+  const n2=esc(document.getElementById('sa2-name').value||'subagent-2');
+  const n3=esc(document.getElementById('sa3-name').value||'subagent-3');
+  const instr=esc(document.getElementById('a1-instr').value||'(write your orchestrator instructions above)');
   document.getElementById('a1-preview').innerHTML=
     `<span class="y">---</span>\n<span class="y">name</span>: <span class="v">planning-trip</span>\n<span class="y">description</span>: >\n  <span class="v">Plans a complete trip with flights, hotels, and itinerary.</span>\n<span class="y">---</span>\n\n<span class="c">## Subagents</span>\n• <span class="v">${n1}</span>\n• <span class="v">${n2}</span>\n• <span class="v">${n3}</span>\n\n<span class="c">## Instructions</span>\n${instr}`;
 }

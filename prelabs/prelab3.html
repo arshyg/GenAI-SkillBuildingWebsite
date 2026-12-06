@@ -1427,8 +1427,8 @@ function updateSuite() {
   const graderLabel = { code: 'code-based', model: 'model-based', human: 'human review', '': '(not chosen)' };
   rows.forEach((r,i) => {
     html += `<span class="c">## Test case ${i+1}</span>\n`;
-    html += `<span class="y">input:</span> ${r.input || '(empty)'}\n`;
-    html += `<span class="y">pass_if:</span> ${r.cond || '(empty)'}\n`;
+    html += `<span class="y">input:</span> ${esc(r.input || '(empty)')}\n`;
+    html += `<span class="y">pass_if:</span> ${esc(r.cond || '(empty)')}\n`;
     html += `<span class="y">grader:</span> ${graderLabel[r.grader]}\n\n`;
   });
   preview.innerHTML = html;

@@ -1390,10 +1390,10 @@ function trackFlipSec1(el, idx) {
 
 // Warmup
 function updateWarmup() {
-  const name=document.getElementById('wf-name').value||'your-skill-name';
-  const desc=document.getElementById('wf-desc').value||'Your description here';
-  const instr=document.getElementById('wf-instr').value||'Your instructions here';
-  const ex=document.getElementById('wf-ex').value||'Your example here';
+  const name=esc(document.getElementById('wf-name').value||'your-skill-name');
+  const desc=esc(document.getElementById('wf-desc').value||'Your description here');
+  const instr=esc(document.getElementById('wf-instr').value||'Your instructions here');
+  const ex=esc(document.getElementById('wf-ex').value||'Your example here');
   document.getElementById('warmup-preview').innerHTML=
     `<span class="y">---</span>\n<span class="y">name</span>: <span class="v">${name}</span>\n<span class="y">description</span>: >\n  <span class="v">${desc.replace(/\n/g,'\n  ')}</span>\n<span class="y">---</span>\n\n<span class="c"># Instructions</span>\n\n${instr}\n\n<span class="c">## Examples</span>\n\n${ex}`;
   const warns=[];

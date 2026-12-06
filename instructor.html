@@ -301,10 +301,10 @@
     document.getElementById('student-count').textContent = `${students.length} student${students.length !== 1 ? 's' : ''}`
 
     body.innerHTML = students.map(s => `
-      <tr onclick="window.location.href='student-detail.html?id=${s.id}'">
+      <tr onclick="window.location.href='student-detail.html?id=${encodeURIComponent(s.id)}'">
         <td>
-          <div class="name">${s.full_name || '—'}</div>
-          <div class="email">${s.email}</div>
+          <div class="name">${esc(s.full_name || '—')}</div>
+          <div class="email">${esc(s.email)}</div>
         </td>
         <td>${prelabPctHtml(s.prelabPct['prelab-1'])}</td>
         <td>${quizScoreHtml(s.quiz, 'prelab-1-quiz')}</td>
