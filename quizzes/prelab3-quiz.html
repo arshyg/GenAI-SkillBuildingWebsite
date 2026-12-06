@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 3 Quiz — GenAI SkillBuilding</title>
+
+
+
+<link rel="stylesheet" href="../css/quiz.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../dashboard.html">GenAI <span>SkillBuilding</span></a>
+  <div class="nav-right">
+    <span class="nav-email" id="user-email"></span>
+    <a href="../dashboard.html" style="font-size:12px;padding:4px 10px;border:0.5px solid var(--border-strong);border-radius:6px;color:var(--text-3);text-decoration:none;transition:0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-3)'">← Dashboard</a>
+    <button class="btn-out" onclick="logout()">Log out</button>
+  </div>
+</nav>
+<div class="accent-bar"></div>
+
+<div class="container">
+  <div class="quiz-header">
+    <div class="quiz-tag">Prelab 3 · Graded Quiz</div>
+    <h1>Multi-Agent Workflows &amp; Orchestration</h1>
+    <p class="quiz-meta">10 questions · Based on the Prelab 3 reading · Submitted once</p>
+  </div>
+
+  <div class="already-submitted" id="already-submitted">
+    <h3>✓ Already submitted</h3>
+    <p id="prev-score-text"></p>
+  </div>
+
+  <div id="quiz-body">
+    <!-- Questions injected by JS -->
+  </div>
+
+  <div class="submit-row" id="submit-row">
+    <button class="btn-submit" id="submit-btn" onclick="submitQuiz()">Submit quiz</button>
+    <span class="submit-note">You can only submit once. Review your answers before submitting.</span>
+  </div>
+
+  <div class="results-card" id="results-card">
+    <div class="score-big" id="score-big"></div>
+    <div class="score-label" id="score-label"></div>
+    <div class="score-bar-bg"><div class="score-bar-fill" id="score-bar"></div></div>
+    <div class="results-note">Your answers are saved. Your instructor can see your score.</div>
+    <a class="btn-dashboard" href="../dashboard.html">← Back to dashboard</a>
+  </div>
+</div>
+
+<script src="../js/quiz.js"></script>
+<script>
+// ─── Page config ─────────────────────────────────────────────────────────────
+const QUIZ_ID = 'prelab-3-quiz'
+
+const QUESTIONS = [
+  {
+    q: "A drafting agent writes a grant summary. A separate reviewer agent checks it against the funder's rubric and sends notes back for revision, for at most 3 rounds. Which topology is this?",
+    opts: [
+      "Sequential pipeline",
+      "Supervisor fan-out/fan-in",
+      "Evaluator–optimizer",
+      "Peer debate"
+    ],
+    ans: 2
+  },
+  {
+    q: "An orchestrator agent must summarize 30 long documents. Its summaries get noticeably worse for the later documents as its context fills up. What is the best fix?",
+    opts: [
+      "Delegate each document to a subagent that returns a short summary, then have the orchestrator combine them",
+      "Put all 30 documents in one prompt and tell the agent to be thorough",
+      "Raise the max token limit so the orchestrator can write longer answers",
+      "Run the orchestrator twice and keep whichever result is longer"
+    ],
+    ans: 0
+  },
+  {
+    q: "Each Reader gets 3 documents and must return a finding with a required quote: str field. When none of its documents has the fact, it returns a plausible quote that isn't in any of them. What is the best fix?",
+    opts: [
+      "Add \"never invent quotes\" to the Reader's prompt",
+      "Give every Reader all of the documents so it always finds something",
+      "Have the synthesizer ignore any quote shorter than 10 words",
+      "Add an evidence_found: bool field and make the quote Optional, so \"not found\" is a valid answer"
+    ],
+    ans: 3
+  },
+  {
+    q: "A research agent hands off to a writing agent by passing 40 pages of raw notes with the message \"Here's what I found.\" The articles keep missing key points. What is the best improvement?",
+    opts: [
+      "Pass even more raw notes so the writer has full context",
+      "Pass a typed handoff: the key findings with their sources, as fields the writer can rely on",
+      "Have the writing agent redo the research itself",
+      "Tell the writing agent to read the notes more carefully"
+    ],
+    ans: 1
+  },
+  {
+    q: "Which is a real structural reason a multi-agent pipeline can beat a single agent on noisy multi-document tasks?",
+    opts: [
+      "Having several personas makes the system more creative",
+      "Each worker sees only its own slice, so look-alike distractor documents can't pull its attention",
+      "Multi-agent pipelines use fewer tokens than a single call",
+      "All agents share one growing message history, so nothing is ever lost"
+    ],
+    ans: 1
+  },
+  {
+    q: "Why does a separate critic agent catch errors that self-critique tends to miss?",
+    opts: [
+      "It has a fresh context and a skeptical prompt, so it has no earlier choices to defend",
+      "It always runs on a larger model than the writer",
+      "It sees the writer's full reasoning history, so it understands the draft better",
+      "It is called more times than a self-critique step"
+    ],
+    ans: 0
+  },
+  {
+    q: "A supervisor turns \"compare trials from 2015–2019, excluding pediatric studies\" into sub-queries but drops the \"excluding pediatric\" part. Every Reader extracts its data accurately, and the final answer is still wrong. Which cost is this, and what mitigates it?",
+    opts: [
+      "Token multiplication; shorten every subagent prompt",
+      "Latency multiplication; run the Readers in parallel",
+      "Upstream error propagation; give the original question to the final critic so it can check end-to-end alignment",
+      "Context isolation; let every Reader see every other Reader's documents"
+    ],
+    ans: 2
+  },
+  {
+    q: "Moving from one call to a five-agent pipeline multiplies your token usage. Which mitigation fits best?",
+    opts: [
+      "Pass compact structured facts between agents instead of raw documents",
+      "Give every agent the full shared history so nothing needs to be re-sent",
+      "Add a sixth agent that summarizes what the other five did",
+      "Lengthen the pause between calls to stay under the rate limit"
+    ],
+    ans: 0
+  },
+  {
+    q: "For which task is a single agent (plus deterministic guardrails) the better choice than a multi-agent pipeline?",
+    opts: [
+      "Answering a multi-hop question across 10 abstracts where 8 distractors share misleading keywords",
+      "Renaming a function and updating every call site that depends on it in one tightly connected file",
+      "Summarizing 30 long, independent reports",
+      "Drafting a policy and having it critiqued by an independent reviewer"
+    ],
+    ans: 1
+  },
+  {
+    q: "After you edit one prompt, your pipeline's end-to-end answer F1 drops 20 points. What is the fastest way to find which agent broke?",
+    opts: [
+      "Revert every prompt in the pipeline to its previous version",
+      "Run the end-to-end eval several more times and average the scores",
+      "Switch the whole pipeline to a larger model",
+      "Read the logged handoff objects and run agent-level evals on each agent with curated inputs"
+    ],
+    ans: 3
+  }
+]
+// ─────────────────────────────────────────────────────────────────────────────
+
+const EXPLANATIONS = [
+  "One agent generates and a separate agent critiques and sends rejection notes back, with a capped number of rounds. That is evaluator–optimizer. Peer debate has agents arguing as equals, with no fixed writer and critic.",
+  "Delegation gives each document a fresh, focused context, and the orchestrator only sees short summaries. That is context isolation: the orchestrator's own window never fills with all 30 raw documents.",
+  "A required quote field forces the model to produce a quote, even when there isn't one. An escape hatch (evidence_found plus Optional fields) makes \"not found\" a legitimate output that your orchestrator can handle.",
+  "Treat every handoff like a typed API. The writer gets validated fields (the findings and their sources) instead of digging through raw notes that dilute its attention.",
+  "The gains come from structure, not from personas. Isolated workers aren't distracted by unrelated documents. Multi-agent systems actually use more tokens, and a shared growing history brings back the attention-dilution problem.",
+  "Self-critique stalls because the draft sits in the reviewer's own context. A separate critic with a fresh context and a skeptical prompt has nothing to defend.",
+  "If the supervisor drops a constraint, every worker faithfully solves the wrong problem. A final critic that checks against the original question can catch the drift.",
+  "Each call re-sends its instructions, schemas and handoff payloads. Keep subagent prompts short and pass compact structured facts, not raw documents.",
+  "Tightly coupled edits need one shared picture. Splitting them across isolated agents causes context fragmentation: each one makes assumptions the others don't see, and the merged result contradicts itself.",
+  "Two-level evaluation: log every intermediate handoff object and test each agent on its own. A system-level score tells you something broke, and agent-level evals tell you where."
+]
+
+// Boot
+initQuizAuth()
+</script>
+</body>
+</html>

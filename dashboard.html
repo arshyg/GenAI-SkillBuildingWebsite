@@ -109,6 +109,13 @@
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-p2" style="width:0%"></div></div>
         <div class="progress-label" id="label-p2">Not started</div>
       </a>
+      <a class="quiz-card" href="quizzes/prelab2-quiz.html" id="card-q2">
+        <div class="quiz-tag">📝 Graded Quiz</div>
+        <div class="quiz-title">Prelab 2 Quiz</div>
+        <div class="quiz-meta" id="meta-q2">10 questions · Based on readings</div>
+        <div class="quiz-score" id="score-q2" style="display:none"></div>
+        <div class="quiz-score-label" id="score-label-q2"></div>
+      </a>
     </div>
   </div>
 
@@ -125,6 +132,13 @@
         <div class="prelab-desc">Supervisors and subagents, context isolation, typed handoffs, and when not to go multi-agent.</div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-p3" style="width:0%"></div></div>
         <div class="progress-label" id="label-p3">Not started</div>
+      </a>
+      <a class="quiz-card" href="quizzes/prelab3-quiz.html" id="card-q3">
+        <div class="quiz-tag">📝 Graded Quiz</div>
+        <div class="quiz-title">Prelab 3 Quiz</div>
+        <div class="quiz-meta" id="meta-q3">10 questions · Based on readings</div>
+        <div class="quiz-score" id="score-q3" style="display:none"></div>
+        <div class="quiz-score-label" id="score-label-q3"></div>
       </a>
     </div>
   </div>
@@ -143,6 +157,13 @@
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-p4" style="width:0%"></div></div>
         <div class="progress-label" id="label-p4">Not started</div>
       </a>
+      <a class="quiz-card" href="quizzes/prelab4-quiz.html" id="card-q4">
+        <div class="quiz-tag">📝 Graded Quiz</div>
+        <div class="quiz-title">Prelab 4 Quiz</div>
+        <div class="quiz-meta" id="meta-q4">10 questions · Based on readings</div>
+        <div class="quiz-score" id="score-q4" style="display:none"></div>
+        <div class="quiz-score-label" id="score-label-q4"></div>
+      </a>
     </div>
   </div>
 
@@ -159,6 +180,13 @@
         <div class="prelab-desc">Plugging in MCP servers and skills, grounding answers with RAG, and remembering users.</div>
         <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-p5" style="width:0%"></div></div>
         <div class="progress-label" id="label-p5">Not started</div>
+      </a>
+      <a class="quiz-card" href="quizzes/prelab5-quiz.html" id="card-q5">
+        <div class="quiz-tag">📝 Graded Quiz</div>
+        <div class="quiz-title">Prelab 5 Quiz</div>
+        <div class="quiz-meta" id="meta-q5">10 questions · Based on readings</div>
+        <div class="quiz-score" id="score-q5" style="display:none"></div>
+        <div class="quiz-score-label" id="score-label-q5"></div>
       </a>
     </div>
   </div>
@@ -233,6 +261,10 @@
 
   const QUIZ_CONFIG = {
     'prelab-1-quiz': { scoreId: 'score-q1', labelId: 'score-label-q1', metaId: 'meta-q1', cardId: 'card-q1' },
+    'prelab-2-quiz': { scoreId: 'score-q2', labelId: 'score-label-q2', metaId: 'meta-q2', cardId: 'card-q2' },
+    'prelab-3-quiz': { scoreId: 'score-q3', labelId: 'score-label-q3', metaId: 'meta-q3', cardId: 'card-q3' },
+    'prelab-4-quiz': { scoreId: 'score-q4', labelId: 'score-label-q4', metaId: 'meta-q4', cardId: 'card-q4' },
+    'prelab-5-quiz': { scoreId: 'score-q5', labelId: 'score-label-q5', metaId: 'meta-q5', cardId: 'card-q5' },
   }
 
   async function init() {

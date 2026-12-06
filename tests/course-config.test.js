@@ -4,9 +4,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { extractConst } from './helpers.js'
 
-// Prelab numbers match course weeks (there is no Week 6 prelab). Only Prelab 1 has a quiz so far.
+// Prelab numbers match course weeks (there is no Week 6 prelab). Prelabs 1–5 have quizzes.
 const PRELABS = [1, 2, 3, 4, 5, 7, 8, 9]
-const QUIZZES = [1]
+const QUIZZES = [1, 2, 3, 4, 5]
 const studentDetailQuestions = extractConst('student-detail.html', 'QUIZ_QUESTIONS')
 const studentDetailQuizzes = extractConst('student-detail.html', 'QUIZ_CONFIG')
 const studentDetailPrelabs = extractConst('student-detail.html', 'PRELAB_CONFIG')

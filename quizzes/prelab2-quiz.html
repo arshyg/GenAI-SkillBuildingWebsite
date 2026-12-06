@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prelab 2 Quiz — GenAI SkillBuilding</title>
+
+
+
+<link rel="stylesheet" href="../css/quiz.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="../dashboard.html">GenAI <span>SkillBuilding</span></a>
+  <div class="nav-right">
+    <span class="nav-email" id="user-email"></span>
+    <a href="../dashboard.html" style="font-size:12px;padding:4px 10px;border:0.5px solid var(--border-strong);border-radius:6px;color:var(--text-3);text-decoration:none;transition:0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-3)'">← Dashboard</a>
+    <button class="btn-out" onclick="logout()">Log out</button>
+  </div>
+</nav>
+<div class="accent-bar"></div>
+
+<div class="container">
+  <div class="quiz-header">
+    <div class="quiz-tag">Prelab 2 · Graded Quiz</div>
+    <h1>Single-Agent Workflows &amp; Runtime Loops</h1>
+    <p class="quiz-meta">10 questions · Based on the Prelab 2 reading · Submitted once</p>
+  </div>
+
+  <div class="already-submitted" id="already-submitted">
+    <h3>✓ Already submitted</h3>
+    <p id="prev-score-text"></p>
+  </div>
+
+  <div id="quiz-body">
+    <!-- Questions injected by JS -->
+  </div>
+
+  <div class="submit-row" id="submit-row">
+    <button class="btn-submit" id="submit-btn" onclick="submitQuiz()">Submit quiz</button>
+    <span class="submit-note">You can only submit once. Review your answers before submitting.</span>
+  </div>
+
+  <div class="results-card" id="results-card">
+    <div class="score-big" id="score-big"></div>
+    <div class="score-label" id="score-label"></div>
+    <div class="score-bar-bg"><div class="score-bar-fill" id="score-bar"></div></div>
+    <div class="results-note">Your answers are saved. Your instructor can see your score.</div>
+    <a class="btn-dashboard" href="../dashboard.html">← Back to dashboard</a>
+  </div>
+</div>
+
+<script src="../js/quiz.js"></script>
+<script>
+// ─── Page config ─────────────────────────────────────────────────────────────
+const QUIZ_ID = 'prelab-2-quiz'
+
+const QUESTIONS = [
+  {
+    q: "Call 1 asks the model to extract the dataset name from a sentence. Call 2 asks it to \"write a one-sentence description of this dataset\" and gets a vague answer about a different dataset. What is going on?",
+    opts: [
+      "The model is too small to remember the earlier answer",
+      "The model is stateless: call 2 knows nothing about call 1 unless your code puts call 1's output into it",
+      "The temperature is too high, so the model forgot the dataset name",
+      "Call 2 needs a chat model, because chat models have built-in memory"
+    ],
+    ans: 1
+  },
+  {
+    q: "You put 10 documents into one prompt. The answer is in document 5, and three other documents use the same names and dates. The agent confidently quotes one of the look-alike documents. What is the best first fix?",
+    opts: [
+      "Switch to a model with a larger context window",
+      "Add more documents so the model has the full background",
+      "Give the model less, better-chosen context, so the look-alike documents aren't competing for its attention",
+      "Tell the model to read every document very carefully"
+    ],
+    ans: 2
+  },
+  {
+    q: "You build a loop: a writer revises a draft until a reviewer agent approves it. Sometimes it runs 20+ rounds without finishing. What is the best fix?",
+    opts: [
+      "Remove the reviewer and accept the writer's first draft",
+      "Add a maximum number of rounds and give the reviewer clear, checkable pass criteria",
+      "Make the reviewer stricter so it catches more problems",
+      "Run several writer agents in parallel and pick one at random"
+    ],
+    ans: 1
+  },
+  {
+    q: "On retry 2, a summarizer replies \"Upon re-reading, my summary is accurate\" and resubmits the same wrong figure. What is the best fix?",
+    opts: [
+      "Judge the draft with something that doesn't share the model's blind spots, such as a deterministic check against the source or a second agent with a fresh context",
+      "Raise max_retries so the model gets more chances to notice the mistake",
+      "In the same conversation, ask the model to re-read its draft more critically",
+      "Raise the temperature so the retry comes out different"
+    ],
+    ans: 0
+  },
+  {
+    q: "An expense-report workflow has four steps. Which one should be a deterministic script instead of an LLM step?",
+    opts: [
+      "Reading receipt photos and pulling out the vendor and amount",
+      "Judging whether a purchase looks unusual for this employee",
+      "Writing a friendly summary email to the employee",
+      "Adding up the amounts and checking the total against a $500 policy limit"
+    ],
+    ans: 3
+  },
+  {
+    q: "When should you move a step into a deterministic Python function instead of letting the model handle it?",
+    opts: [
+      "Always, because scripts are always better than models",
+      "When the step is creative and open-ended",
+      "When the step has one exact, checkable answer, such as a word count, a sum or a substring match",
+      "Only after the model has gotten that step wrong in production"
+    ],
+    ans: 2
+  },
+  {
+    q: "You chain call 1 (extract action items from meeting notes) into call 2 (create calendar tasks). Call 2 often fails because call 1 sometimes returns a bullet list and sometimes a paragraph. What is the best fix?",
+    opts: [
+      "Merge both calls into one large prompt",
+      "Run call 2 twice and keep whichever attempt succeeds",
+      "Tell call 2 to be flexible about whatever format it receives",
+      "Give call 1 a fixed output schema that matches what call 2 expects, such as a Pydantic model with owner, task and due_date"
+    ],
+    ans: 3
+  },
+  {
+    q: "You pass a Pydantic model as response_schema, so the API returns JSON that matches it. Which of these is still your code's job?",
+    opts: [
+      "Making sure the response is valid JSON",
+      "Checking that each exact_quote really appears in the document it cites",
+      "Making sure every required field name is present",
+      "Making sure the evidence field is a list"
+    ],
+    ans: 1
+  },
+  {
+    q: "An agent writes SQL queries that run against a live production database. Where is a verification step most valuable?",
+    opts: [
+      "After the query is written and before it runs, to check it is valid and read-only",
+      "After the results are shown to the user",
+      "At the very start, before the agent writes anything",
+      "Only after a user reports a problem"
+    ],
+    ans: 0
+  },
+  {
+    q: "A task: clean up a raw interview transcript, then pull the best quotes from it, then draft a blog post from those quotes. Which pattern fits best?",
+    opts: [
+      "Single pass: one prompt does everything at once",
+      "Prompt chaining: each step's output becomes the next step's input",
+      "Verification loop: repeat until a rule-based check passes",
+      "Parallelization: three calls work on it at the same time"
+    ],
+    ans: 1
+  }
+]
+// ─────────────────────────────────────────────────────────────────────────────
+
+const EXPLANATIONS = [
+  "Every API call is an independent request, and the model keeps nothing afterwards. Your Python host has to save call 1's output and send it in call 2. Even chat helpers just store the history in your code and resend it.",
+  "Packing in noisy, half-relevant text makes it harder for the model to connect the right facts (the \"Lost in the Middle\" effect). Distractors that share names and dates make it worse. A bigger window doesn't fix that, and more documents only add noise.",
+  "Every loop needs a hard limit (such as max_retries) and an exit rule that can actually be checked. Without them, a writer and reviewer can go back and forth forever.",
+  "This is confirmation bias. When the same model re-reads its own draft in the same conversation, it tends to defend its first answer. More retries or a stricter request won't change that. An outside judge, like a script or a fresh-context critic, will.",
+  "Adding numbers and comparing them to a limit has one exact answer, so a script does it reliably, instantly and for free. Reading receipts, spotting unusual purchases and writing a friendly email are language tasks, so they belong to the model.",
+  "If you could write a unit test for a check, write it in Python. Models miscount words, get arithmetic wrong and paraphrase \"verbatim\" quotes. A script gives the same answer every time and costs no tokens.",
+  "When code reads the output, describe its shape in code. A fixed schema guarantees that call 2 always gets the same fields, so it never has to guess.",
+  "Structured output enforces the shape (valid JSON, field names, types), not the content. A perfectly typed exact_quote can still be made up, so your host checks it against the source before accepting it.",
+  "Check the query after it is written and before it touches the live database. Catching an invalid or destructive query at that point prevents the damage. Checking afterwards only finds the damage once it is done.",
+  "Each step works on the narrowed output of the step before it, which is prompt chaining. The one thing to watch is that an error in step 1 flows downstream."
+]
+
+// Boot
+initQuizAuth()
+</script>
+</body>
+</html>
