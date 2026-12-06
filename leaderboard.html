@@ -72,6 +72,8 @@
       .score { font-size: 18px; }
     }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="js/client.js"></script>
 </head>
 <body>
 
@@ -97,8 +99,6 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-<script src="js/client.js"></script>
 <script>
   async function init() {
     const { data: { session } } = await db.auth.getSession()
