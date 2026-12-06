@@ -359,7 +359,7 @@
     const quizAvg = quizCount ? Math.round(
       Object.values(quizMap).reduce((a, q) => a + (q.score / q.total) * 100, 0) / quizCount
     ) : null
-    document.getElementById('ov-quizzes').textContent = `${quizCount}/3`
+    document.getElementById('ov-quizzes').textContent = `${quizCount}/${QUIZ_CONFIG.length}`
     document.getElementById('ov-quiz-avg').textContent = quizAvg !== null ? `Avg score: ${quizAvg}%` : 'None submitted yet'
 
     const allDates = [
