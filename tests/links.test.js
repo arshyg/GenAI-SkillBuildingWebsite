@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join, dirname, normalize } from 'node:path'
-import { ROOT, read, htmlPages } from './helpers.js'
+import { ROOT, read, htmlPages, extractConst } from './helpers.js'
 
 const REF = /(?:href|src)=["']([^"'#?]+)|location\.href\s*=\s*['"`]([^'"`?#$]+)/g
 
@@ -18,3 +18,12 @@ for (const page of htmlPages()) {
     assert.deepEqual(missing, [])
   })
 }
+
+// Links built in JavaScript (the nav bar and the course cards) also point at real pages.
+test('js/nav.js and js/course.js link to pages that exist', () => {
+  const navLinks = extractConst('js/nav.js', 'NAV_LINKS').map(l => l.href)
+  const courseLinks = extractConst('js/course.js', 'COURSE')
+    .flatMap(w => [w.prelab, w.quiz, w.lab]).filter(Boolean).map(item => item.href)
+  const missing = [...navLinks, ...courseLinks].filter(href => !existsSync(join(ROOT, href)))
+  assert.deepEqual(missing, [])
+})

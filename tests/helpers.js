@@ -1,5 +1,5 @@
 // Helpers for reading the site's pages from Node tests.
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
@@ -11,7 +11,7 @@ export const read = rel => readFileSync(join(ROOT, rel), 'utf8')
 /** Every HTML page in the site, as paths relative to the repo root. */
 export function htmlPages() {
   const top = readdirSync(ROOT).filter(f => f.endsWith('.html'))
-  const nested = ['prelabs', 'quizzes'].flatMap(dir =>
+  const nested = ['prelabs', 'quizzes', 'labs'].filter(dir => existsSync(join(ROOT, dir))).flatMap(dir =>
     readdirSync(join(ROOT, dir)).filter(f => f.endsWith('.html')).map(f => `${dir}/${f}`))
   return [...top, ...nested]
 }

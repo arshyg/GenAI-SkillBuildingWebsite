@@ -33,17 +33,23 @@ GitHub Actions runs both on every pull request (`.github/workflows/ci.yml`).
 
 ```
 index.html            sign-in page
-dashboard.html        student home: prelab progress and quiz scores
+dashboard.html        student home: every week's prelab, quiz and lab
+prelabs.html          all prelabs and quizzes, with the student's progress
+labs.html             lab instructions for each week
 leaderboard.html      team leaderboard
 instructor.html       instructor view of all students
 student-detail.html   instructor view of one student
 prelabs/              one page per prelab
 quizzes/              one page per quiz
-css/app.css           styles shared by the dashboard, leaderboard and instructor pages
+labs/                 one page of instructions per lab
+css/app.css           base styles and the top nav bar, shared by the student and instructor pages
+css/course.css        week blocks and prelab, quiz and lab cards (dashboard, prelabs, labs)
 css/prelab.css        styles shared by every prelab (each prelab keeps its own color theme inline)
 css/prelab-kit.css    component styles for prelabs built on js/prelab-kit.js
 css/quiz.css          styles for every quiz page
 js/client.js          Supabase client, esc(), requireSession(), requireInstructor() and logout()
+js/course.js          COURSE: every week's prelab, quiz and lab, and the cards built from it
+js/nav.js             the top nav bar on student pages (Dashboard, Prelabs, Labs, Leaderboard, Log out)
 js/prelab.js          shared prelab logic: auth, progress saving, activity autosave
 js/prelab-kit.js      section gating for prelabs 2–9: quizzes, readings, activities and Next buttons from markup
 js/quiz.js            shared quiz logic: auth, grading, saving results
@@ -51,14 +57,14 @@ tests/                Node tests (node --test)
 supabase/README.md    the database tables and the security checklist
 ```
 
-## Adding a prelab or quiz
+## Adding a prelab, quiz or lab
 
 Some course data is copied into more than one page. `npm test` fails if the
 copies stop matching.
 
 - **New prelab:** add `prelabs/prelabN.html` (copy one of prelabs 2–9, which use
-  `js/prelab-kit.js`), then add it to `PRELAB_CONFIG` in `dashboard.html` and
-  `student-detail.html`, to `PRELAB_TOTALS` and a column in `instructor.html`, and to
+  `js/prelab-kit.js`), then add it to its week in `COURSE` in `js/course.js`, to
+  `PRELAB_CONFIG` in `student-detail.html`, to `PRELAB_TOTALS` and a column in `instructor.html`, and to
   `PRELABS` in `tests/course-config.test.js`. The section count is `MAX_SECTION + 1`.
   Prelab numbers follow course weeks, so there is no Prelab 6.
 - **Gating in kit prelabs:** every quiz (`.mcq[data-quiz]`), reading (`.read-check`
@@ -67,8 +73,11 @@ copies stop matching.
   section N's Next button unlocks. The comment at the top of `js/prelab-kit.js`
   lists every component. `tests/prelab-kit.test.js` checks the answer keys.
 - **New quiz:** add `quizzes/prelabN-quiz.html`, then copy its questions into
-  `QUIZ_QUESTIONS` in `student-detail.html` and add it to `QUIZ_CONFIG` there
-  and in `dashboard.html`, plus a column in `instructor.html`.
+  `QUIZ_QUESTIONS` in `student-detail.html` and add it to `QUIZ_CONFIG` there,
+  set `quiz` on its week in `js/course.js`, and add a column in `instructor.html`.
+- **New lab:** add `labs/labN.html` and set `lab: { href, title, desc }` on its
+  week in `js/course.js`. It then shows on the dashboard and the Labs page.
+  Weeks with `lab: null` show "Instructions coming soon".
 
 ## Conventions
 

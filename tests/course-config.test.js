@@ -10,8 +10,9 @@ const QUIZZES = [1, 2, 3, 4, 5]
 const studentDetailQuestions = extractConst('student-detail.html', 'QUIZ_QUESTIONS')
 const studentDetailQuizzes = extractConst('student-detail.html', 'QUIZ_CONFIG')
 const studentDetailPrelabs = extractConst('student-detail.html', 'PRELAB_CONFIG')
-const dashboardPrelabs = extractConst('dashboard.html', 'PRELAB_CONFIG')
-const dashboardQuizzes = extractConst('dashboard.html', 'QUIZ_CONFIG')
+const course = extractConst('js/course.js', 'COURSE')
+const coursePrelabs = Object.fromEntries(course.filter(w => w.prelab).map(w => [w.prelab.id, w.prelab]))
+const courseQuizzes = Object.fromEntries(course.filter(w => w.quiz).map(w => [w.quiz.id, w.quiz]))
 const instructorTotals = extractConst('instructor.html', 'PRELAB_TOTALS')
 
 for (const n of QUIZZES) {
@@ -37,19 +38,21 @@ for (const n of QUIZZES) {
     const cfg = studentDetailQuizzes.find(c => c.id === quizId)
     assert.ok(cfg, `${quizId} listed in student-detail QUIZ_CONFIG`)
     assert.equal(cfg.total, questions.length)
-    assert.ok(dashboardQuizzes[quizId], `${quizId} listed in dashboard QUIZ_CONFIG`)
+    assert.ok(courseQuizzes[quizId], `${quizId} listed in js/course.js`)
+    assert.equal(courseQuizzes[quizId].href, quizPage, 'js/course.js links to the quiz page')
+    assert.equal(courseQuizzes[quizId].questions, questions.length, 'js/course.js question count')
   })
 }
 
-test('every quiz listed on the dashboard and student-detail pages has a quiz page', () => {
-  assert.deepEqual(Object.keys(dashboardQuizzes).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
+test('every quiz listed in js/course.js and student-detail.html has a quiz page', () => {
+  assert.deepEqual(Object.keys(courseQuizzes).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
   assert.deepEqual(studentDetailQuizzes.map(q => q.id).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
   assert.deepEqual(Object.keys(studentDetailQuestions).sort(), QUIZZES.map(n => `prelab-${n}-quiz`).sort())
 })
 
-test('every prelab is listed on the dashboard, instructor and student-detail pages', () => {
+test('every prelab is listed in js/course.js, instructor.html and student-detail.html', () => {
   const ids = PRELABS.map(n => `prelab-${n}`)
-  assert.deepEqual(Object.keys(dashboardPrelabs), ids)
+  assert.deepEqual(Object.keys(coursePrelabs), ids)
   assert.deepEqual(Object.keys(instructorTotals), ids)
   assert.deepEqual(studentDetailPrelabs.map(p => p.id), ids)
 })
@@ -58,7 +61,8 @@ for (const n of PRELABS) {
   test(`prelab ${n}: section count matches on every page`, () => {
     const prelabId = `prelab-${n}`
     const sections = extractConst(`prelabs/prelab${n}.html`, 'MAX_SECTION') + 1
-    assert.equal(dashboardPrelabs[prelabId].total, sections, 'dashboard.html')
+    assert.equal(coursePrelabs[prelabId].sections, sections, 'js/course.js')
+    assert.equal(coursePrelabs[prelabId].href, `prelabs/prelab${n}.html`, 'js/course.js links to the prelab page')
     assert.equal(instructorTotals[prelabId], sections, 'instructor.html')
     const milestones = studentDetailPrelabs.find(p => p.id === prelabId).milestones.map(m => m.id)
     assert.deepEqual(milestones, Array.from({ length: sections }, (_, i) => `section-${i}`), 'student-detail.html')

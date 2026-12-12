@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI SkillBuilding: Prelabs</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/course.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="js/client.js"></script>
+  <script src="js/nav.js" defer></script>
+</head>
+<body>
+
+<nav class="site-nav" data-page="prelabs"></nav>
+<div class="accent-bar"></div>
+
+<main class="container">
+  <h1 class="page-title">Prelabs</h1>
+  <p class="page-sub">Work through each prelab before its lab, then take the quiz.</p>
+  <div id="course"></div>
+</main>
+
+<script src="js/course.js"></script>
+<script>
+  renderCourse(document.getElementById('course'), { prelab: true, quiz: true })
+
+  async function init() {
+    const session = await requireSession()
+    if (!session) return
+    await loadCourseStatus(session.user.id)
+  }
+
+  init()
+</script>
+</body>
+</html>
