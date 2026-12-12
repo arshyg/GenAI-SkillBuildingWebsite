@@ -8,15 +8,14 @@ const activityTimers = {}
 
 // ── Top nav ───────────────────────────────────────────────────────────────────
 function injectTopNav() {
-  const bar = document.createElement('div')
-  bar.style.cssText = 'position:fixed;top:0;right:0;z-index:200;display:flex;align-items:center;gap:8px;padding:10px 16px;'
-  bar.innerHTML = `
-    <span id="save-indicator" style="font-size:11px;color:#aaa;display:none;"></span>
-    <span id="top-user-email" style="font-size:12px;color:#888;"></span>
-    <a href="${sitePath('dashboard.html')}" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e8f5;border-radius:8px;color:#1a55a8;text-decoration:none;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">← Dashboard</a>
-    <button onclick="logout()" style="font-size:12px;padding:5px 12px;background:white;border:1.5px solid #e0e0e0;border-radius:8px;color:#666;cursor:pointer;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,0.08);">Log out</button>
-  `
-  document.body.insertBefore(bar, document.body.firstChild)
+  // The shared nav bar (filled in by js/nav.js) above the prelab's sidebar and content.
+  document.body.insertAdjacentHTML('afterbegin',
+    '<nav class="site-nav" data-page="prelabs"></nav><div class="accent-bar"></div>')
+  // "Saved" indicator for activity autosave, in the corner so it doesn't move the page.
+  const saved = document.createElement('span')
+  saved.id = 'save-indicator'
+  saved.style.cssText = 'position:fixed;bottom:14px;right:16px;z-index:200;font-size:11px;color:#888;background:white;border:1px solid #e0e8f5;border-radius:20px;padding:3px 10px;display:none;'
+  document.body.appendChild(saved)
 }
 
 // ── Auth ──────────────────────────────────────────────────────────────────────

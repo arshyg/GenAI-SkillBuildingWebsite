@@ -42,14 +42,15 @@ student-detail.html   instructor view of one student
 prelabs/              one page per prelab
 quizzes/              one page per quiz
 labs/                 one page of instructions per lab
-css/app.css           base styles and the top nav bar, shared by the student and instructor pages
+css/app.css           base styles shared by the dashboard, prelabs, labs, leaderboard and instructor pages
+css/nav.css           the top nav bar and accent bar, loaded by every page
 css/course.css        week blocks and prelab, quiz and lab cards (dashboard, prelabs, labs)
 css/prelab.css        styles shared by every prelab (each prelab keeps its own color theme inline)
 css/prelab-kit.css    component styles for prelabs built on js/prelab-kit.js
 css/quiz.css          styles for every quiz page
 js/client.js          Supabase client, esc(), requireSession(), requireInstructor() and logout()
 js/course.js          COURSE: every week's prelab, quiz and lab, and the cards built from it
-js/nav.js             the top nav bar on every page outside prelabs and quizzes; instructors also get Grades
+js/nav.js             the top nav bar on every page (prelabs add it through injectTopNav()); instructors also get Grades
 js/prelab.js          shared prelab logic: auth, progress saving, activity autosave
 js/prelab-kit.js      section gating for prelabs 2–9: quizzes, readings, activities and Next buttons from markup
 js/quiz.js            shared quiz logic: auth, grading, saving results

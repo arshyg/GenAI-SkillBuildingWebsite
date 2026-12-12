@@ -10,17 +10,12 @@
 <link rel="stylesheet" href="../css/quiz.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="../js/client.js"></script>
+  <script src="../js/nav.js" defer></script>
+  <link rel="stylesheet" href="../css/nav.css">
 </head>
 <body>
 
-<nav>
-  <a class="nav-logo" href="../dashboard.html">GenAI <span>SkillBuilding</span></a>
-  <div class="nav-right">
-    <span class="nav-email" id="user-email"></span>
-    <a href="../dashboard.html" style="font-size:12px;padding:4px 10px;border:0.5px solid var(--border-strong);border-radius:6px;color:var(--text-3);text-decoration:none;transition:0.15s;" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-3)'">← Dashboard</a>
-    <button class="btn-out" onclick="logout()">Log out</button>
-  </div>
-</nav>
+<nav class="site-nav" data-page="prelabs"></nav>
 <div class="accent-bar"></div>
 
 <div class="container">
