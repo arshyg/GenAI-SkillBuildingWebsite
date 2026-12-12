@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI SkillBuilding: Lab 1 — Ticketing Challenge</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/lab.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+  <script src="../js/nav.js" defer></script>
+</head>
+<body>
+
+<nav class="site-nav" data-page="labs"></nav>
+<div class="accent-bar"></div>
+
+<main class="lab-page">
+  <a class="crumb" href="../labs.html">← All labs</a>
+
+  <header class="lab-head">
+    <div class="lab-kicker">Week 1 Lab · Challenge #1</div>
+    <h1>Ticketing</h1>
+    <p class="lab-lead">By the end of this lab you will have your first agent skill to test against our benchmark tests. After submitting your agent skill to GitHub you'll receive a score and a ranking against other teams and members.</p>
+  </header>
+
+  <section class="lab-section">
+    <h2>The task</h2>
+    <p>You are a support technician working for EuroChef+, a European culinary streaming platform (think recipe videos, live cooking classes and masterclasses). You are given a set of real customer support tickets and need to classify which ones are <strong>Urgent</strong> and must be solved first, and which ones are <strong>Routine</strong> and can be solved later.</p>
+    <p>Use Prelab 1's prompting techniques to write an agent skill that classifies customer support tickets, gives you the list of Urgent tickets with a short summary, and a count of Urgent tickets.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>Output expectations</h2>
+    <ul>
+      <li>Classify each ticket as Urgent or Routine based on its content.</li>
+      <li>For Urgent tickets only, the output should be: ticket ID, a one-sentence issue summary (under 20 words), and a suggested next action.</li>
+      <li>Routine tickets are not shown individually. They are only counted.</li>
+      <li>End the report with: <code>"X of N tickets required urgent action."</code> where X must exactly match the number of tickets you classified as Urgent above, and N is the total number of tickets in that batch.</li>
+      <li>Output as markdown: a bulleted list for Urgent tickets, followed by the summary line.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>Setup</h2>
+    <ul>
+      <li>Challenge repo: <a href="https://github.com/arya-srinivasan/Leaderboard/tree/main" target="_blank" rel="noopener">github.com/arya-srinivasan/Leaderboard</a></li>
+      <li><a href="https://docs.google.com/document/d/1_75O-OE2Eq3NgTKRqhaSj9PAgefzA3tUKdesYtxOIas/edit?tab=t.jk83ater6vmf" target="_blank" rel="noopener">If you need help setting up GitHub</a></li>
+      <li>Read through the example tickets in the <code>cases</code> folder.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>What your agent skill must contain</h2>
+    <p>Using the checklist from Prelab 1, your submission is a single skill file (<code>skill.md</code>) with these fields filled in, not just a raw prompt:</p>
+<pre><code>---
+name: TicketChallenge
+description: &gt;
+  Use when given a set of customer support tickets and you need to
+  separate Urgent from Routine and get a summary of what needs
+  immediate attention.
+tools: none
+---
+
+# Instructions
+
+You are a support technician triaging customer tickets...
+
+[the rest of your actual prompt, written as normal prose/markdown]
+
+## Example
+
+**Input:**
+...
+**Output:**
+...</code></pre>
+    <div class="callout note">The <strong>Instructions</strong> section is where your prompting skill actually gets tested. This is the part that gets run against the real ticket sets.</div>
+  </section>
+
+  <section class="lab-section">
+    <h2>Submission and scoring</h2>
+    <ol>
+      <li>Fork or clone the challenge repo.</li>
+      <li>Drop your completed <code>skill.md</code> into your team's folder.</li>
+      <li>Push to GitHub. The benchmark script pulls every team's skill file, runs it against the test ticket sets (not the ones you practiced on), and scores it.</li>
+    </ol>
+    <ul>
+      <li>Each case is graded on partial credit, not pass/fail: classification accuracy, format compliance, and whether your stated count matches your own list.</li>
+      <li>Scores post to the shared <a href="../leaderboard.html">leaderboard</a> after the deadline, ranked by team. The higher the rank, the higher your score.</li>
+    </ul>
+    <div class="callout warn">You can earn a passing score by passing the baseline <strong>Easy</strong> category of this task. To earn full credit, pass all the tiers or be the highest-ranking team.</div>
+  </section>
+
+  <section class="lab-section">
+    <h2>Tips</h2>
+    <ul>
+      <li>Write your instructions the way Section 1 taught: explicit task, explicit constraints, explicit format.</li>
+      <li>If your output format isn't landing right, add a worked example inside the instructions (Section 2's few-shot technique) rather than just describing the shape you want.</li>
+      <li>For the Hard tier's self-consistency requirement, add something like "before stating your final count, recount the bullets you just wrote". This chain-of-thought self-check (Section 3) is the single highest-weighted part of that case.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>Short reflection</h2>
+    <p class="reflection">"What worked and what didn't as you wrote your skill?"</p>
+  </section>
+</main>
+
+<script>requireSession()</script>
+</body>
+</html>
