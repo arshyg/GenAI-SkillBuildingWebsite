@@ -3,62 +3,69 @@
 The site is static HTML. Everything it stores lives in one Supabase project
 (`jfjegonhtmmuublikxpk`), which the pages reach through `js/client.js`.
 
-**The SQL that creates these tables, their Row Level Security (RLS) policies and
-the trigger that creates `profiles` rows is not in this repo yet.** It only
-exists in the Supabase dashboard. To bring it in:
+## Files
+
+```
+migrations/20261212000000_initial_schema.sql   the database as it was before this repo tracked it
+migrations/20261212000100_lock_down_rls.sql    the security rules (who can read and change what)
+tests/rls_checks.sql                           checks those rules as a signed-out visitor, a student and an instructor
+config.jsonc                                   Supabase CLI settings
+```
+
+Make every database change as a new file in `migrations/`, never by hand in the
+dashboard, so the repo always matches the live database:
 
 ```sh
-npx supabase login
-npx supabase link --project-ref jfjegonhtmmuublikxpk
-npx supabase db dump --schema public -f supabase/schema.sql
+npx supabase migration new <short_name>    # creates migrations/<timestamp>_<short_name>.sql
+npm run test:db                             # runs every migration and the checks in Docker
+npx supabase db push --dry-run              # shows what would run on the live database
+npx supabase db push                        # runs it
 ```
 
-Commit `supabase/schema.sql`. After that, make database changes as files in
-`supabase/migrations/` (`npx supabase migration new <name>`) and review them in
-pull requests like any other code.
+`npx supabase login` and `npx supabase link --project-ref jfjegonhtmmuublikxpk`
+are needed once per computer before `db push`.
 
-## Tables the site uses
+## Tables
 
-The columns below are the ones the code reads or writes. The real tables may have more.
-
-| Table | Columns used | Written by | Read by |
+| Table | What it holds | Written by | Read by |
 |---|---|---|---|
-| `profiles` | `id` (= auth user id), `email`, `full_name`, `role` (`student` / `instructor`), `created_at` | sign-up trigger | dashboard, instructor, student-detail |
-| `progress` | `user_id`, `prelab_id`, `section_id`, `completed_at` | `js/prelab.js` (insert) | dashboard, instructor, student-detail |
-| `activity_responses` | `user_id`, `prelab_id`, `field_id`, `response`, `updated_at`; unique on `(user_id, prelab_id, field_id)` | `js/prelab.js` (upsert) | `js/prelab.js` |
-| `quiz_results` | `user_id`, `quiz_id`, `score`, `total`, `answers`, `submitted_at` | `js/quiz.js` (insert) | dashboard, quiz pages, instructor, student-detail |
-| `leaderboard` | `team_name`, `score`, `raw_total`, `raw_possible`, `updated_on` | outside this site | leaderboard |
+| `profiles` | one row per account: `id` (= auth user id), `email`, `full_name`, `role` (`student` / `instructor`) | sign-up trigger only | the nav (own role), dashboard, Grades pages |
+| `progress` | prelab sections a student finished: `user_id`, `prelab_id`, `section_id` | `js/prelab.js` | dashboard, Prelabs page, Grades pages |
+| `activity_responses` | written answers in prelabs, autosaved; unique on `(user_id, prelab_id, field_id)` | `js/prelab.js` (upsert) | `js/prelab.js`, Grades pages |
+| `quiz_results` | one row per student per quiz: `score`, `total`, `answers`; unique on `(user_id, quiz_id)` | `js/quiz.js` | dashboard, quiz pages, Grades pages |
+| `leaderboard` | team scores | the grading script, with the service role key | Leaderboard page |
+| `reflections` | older written answers; no page uses it now | nobody | nobody |
 
-## RLS checklist
+## Who can do what
 
 The anon key in `js/client.js` is public by design: anyone can read it from the
-page source. **RLS is the only thing stopping a student from reading or
-changing other students' data.** The instructor pages redirect non-instructors in
-the browser, but that is not a security boundary: anyone can call the API
-directly with the anon key. Check each of these in the dashboard
-(Authentication → Policies):
+page source. These rules are what keep student data private. Hiding a page or a
+nav link in the browser is not.
 
-- [ ] RLS is **enabled** on every table above.
-- [ ] `profiles`: a user can read their own row; instructors can read all rows.
-      Students **cannot update `role`** (otherwise anyone can make themselves an instructor).
-- [ ] `progress`, `activity_responses`, `quiz_results`: a user can insert/read only
-      rows where `user_id = auth.uid()`; instructors can read all rows.
-      No one can update or delete rows unless that is intended.
-- [ ] `leaderboard`: signed-in users can read; nobody can write with the anon key.
+| | Signed out | Student | Instructor |
+|---|---|---|---|
+| Read profiles | no | own | all |
+| Read progress, quiz results, written answers | no | own | all |
+| Add progress | no | own | own |
+| Add or edit written answers | no | own | own |
+| Submit a quiz | no | own, once per quiz | own, once per quiz |
+| Change or delete a quiz result | no | no | no |
+| Change anyone's role | no | no | no |
+| Read the leaderboard | no | yes | yes |
+| Change the leaderboard | no | no | no |
 
-A helper that policies can share:
+To make someone an instructor, change their `role` in the Supabase dashboard
+(Table Editor → profiles). The service role key, used by the grading script and the
+dashboard, skips these rules; never put it in the site.
 
-```sql
-create or replace function public.is_instructor() returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'instructor')
-$$;
-```
+New tables get no access by default: grant it, and add policies, in the migration
+that creates the table, then add checks to `tests/rls_checks.sql`.
 
 ## Known limitation: quiz scores are computed in the browser
 
 `js/quiz.js` grades the quiz in the browser and inserts `score` directly, and the
-correct answers ship in the page source. A determined student can submit any
-score. If grades start to matter, move grading into a Postgres function (or
-Edge Function) that takes the answers, grades them with its own answer key, and
-writes the row. Then remove insert access to `quiz_results` for students.
+correct answers ship in the page source. A student can only submit once and can't
+change it afterwards, but a determined student could submit a made-up score as
+their one submission. If grades start to matter, move grading into a Postgres
+function that takes the answers, grades them with its own answer key, and writes
+the row. Then remove insert access to `quiz_results` for students.

@@ -25,6 +25,7 @@ because sign-in needs a real URL.
 npm run lint     # ESLint (including scripts inside pages) and HTML validation
 npm test         # Node tests in tests/
 npm run check    # both
+npm run test:db  # database security rules, in a throwaway Docker database (needs Docker)
 ```
 
 GitHub Actions runs both on every pull request (`.github/workflows/ci.yml`).
@@ -55,7 +56,7 @@ js/prelab.js          shared prelab logic: auth, progress saving, activity autos
 js/prelab-kit.js      section gating for prelabs 2–9: quizzes, readings, activities and Next buttons from markup
 js/quiz.js            shared quiz logic: auth, grading, saving results
 tests/                Node tests (node --test)
-supabase/README.md    the database tables and the security checklist
+supabase/             migrations (database changes), security rule checks and the database notes in supabase/README.md
 ```
 
 ## Adding a prelab, quiz or lab
