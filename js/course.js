@@ -28,7 +28,7 @@ const COURSE = [
       desc: 'Hosting the agent loop in Python, failure modes, structured outputs, and deterministic guardrails.',
     },
     quiz: { id: 'prelab-2-quiz', href: 'quizzes/prelab2-quiz.html', questions: 10 },
-    lab: null,
+    lab: { href: 'labs/lab2.html', title: 'Research Dossier: Single Agent', desc: 'Answer multi-hop research questions with one agent, and cite your evidence.' },
   },
   {
     week: 3,
@@ -39,7 +39,7 @@ const COURSE = [
       desc: 'Supervisors and subagents, context isolation, typed handoffs, and when not to go multi-agent.',
     },
     quiz: { id: 'prelab-3-quiz', href: 'quizzes/prelab3-quiz.html', questions: 10 },
-    lab: null,
+    lab: { href: 'labs/lab3.html', title: 'Research Dossier: Multi-Agent', desc: 'Rebuild Lab 2 with a supervisor, readers and a critic.' },
   },
   {
     week: 4,

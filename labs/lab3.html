@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI SkillBuilding: Lab 3 — Research Dossier: Multi-Agent</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/lab.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+  <script src="../js/nav.js" defer></script>
+  <link rel="stylesheet" href="../css/nav.css">
+</head>
+<body>
+
+<nav class="site-nav" data-page="labs"></nav>
+<div class="accent-bar"></div>
+
+<main class="lab-page">
+  <a class="crumb" href="../labs.html">← All labs</a>
+
+  <header class="lab-head">
+    <div class="lab-kicker">Week 3 · Lab 3</div>
+    <h1>Research Dossier: Multi-Agent</h1>
+    <p class="lab-lead">By the end of this lab you will have rebuilt your Lab 2 agent as a multi-agent system: a supervisor that splits the question, isolated readers, a synthesizer and an independent critic. Same task, same scoring, and a score that jumps from about 50 to 90–100 out of 100.</p>
+  </header>
+
+  <section class="lab-section">
+    <h2>The task</h2>
+    <p>Exactly the same as <a href="lab2.html">Lab 2</a>: answer a 2-hop research question from a dossier of 10 short documents (2 gold, 8 distractors), and cite the supporting sentences as <code>[document_title, sentence_index]</code> pairs.</p>
+    <p>What changes is the architecture. In Lab 2 one agent read everything and checked its own work, which caused context overload and confirmation bias. Here you refactor it using the <strong>supervisor fan-out/fan-in</strong> and <strong>evaluator-optimizer</strong> patterns from Prelab 3 ("Topologies").</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>What you need to build: four subagents</h2>
+    <div class="tiers">
+      <div class="tier">
+        <h3>1. Supervisor (decomposer)</h3>
+        <p>Splits the 2-hop question into single-hop sub-questions (Prelab 3: "Topologies").</p>
+      </div>
+      <div class="tier">
+        <h3>2. Reader subagents</h3>
+        <p>Each reader gets a scoped payload: only what it needs for its sub-question. This isolates context ("State &amp; isolation"). Give each reader an escape hatch, <code>evidence_found: bool</code>, so it can say it found nothing instead of being forced to make something up ("Roles &amp; escape hatches").</p>
+      </div>
+      <div class="tier">
+        <h3>3. Synthesizer</h3>
+        <p>Combines the readers' isolated facts into the final answer, without ever seeing the noisy distractor documents ("State &amp; isolation").</p>
+      </div>
+      <div class="tier">
+        <h3>4. Adversarial critic (verifier)</h3>
+        <p>An independent skeptic that checks the candidate answer and citations against the distractor documents. Because it didn't write the answer, it avoids the confirmation bias you saw in Lab 2 (Du et al. 2023; "Why multi-agent?").</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section">
+    <h2>Keeping costs down</h2>
+    <ul>
+      <li><strong>Give the critic the original question</strong>, not just the sub-questions. That way it catches errors passed along from earlier steps and sub-questions that drifted from what was asked ("Costs").</li>
+      <li><strong>Cap each question at 3–4 calls.</strong> More agents means more calls and more waiting, and the free tier allows only 15 requests per minute ("Costs").</li>
+    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Practice batch (5 questions)</th><th>Graded batch (10 questions)</th></tr></thead>
+        <tbody>
+          <tr><td>Calls per run</td><td>15–18 (about 75 seconds)</td><td>30–35 (about 2.5 minutes)</td></tr>
+          <tr><td>How often</td><td>As often as you need while developing</td><td>Once, for your final submission</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Use <code>gemini-1.5-flash</code> or <code>gemini-2.0-flash</code>, as in Lab 2: 15 requests per minute and 1,500 per day on the free tier.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>The starter files</h2>
+    <p>Use the same fork as Lab 2. The new files are in <code>challenge3/</code>:</p>
+<pre><code>challenge3/
+├── CHALLENGE_GUIDE.md       # full guide for this lab
+├── README.md                # quick reference and the contracts between agents
+├── supervisor.py            # your decomposer / orchestrator (starter file)
+├── workers.py               # your reader and critic subagents (starter file)
+└── run.py                   # runs your system and writes predictions_c3.json</code></pre>
+  </section>
+
+  <section class="lab-section">
+    <h2>Testing your work</h2>
+    <p>Test at two levels (Prelab 3: "Two-level evaluation"):</p>
+    <ul>
+      <li><strong>Component tests:</strong> check each subagent on its own. Does the supervisor split questions sensibly? Does a reader return <code>evidence_found: false</code> when its documents don't answer the question?</li>
+      <li><strong>End-to-end:</strong> run the whole system and score it:</li>
+    </ul>
+<pre><code>python3 challenge3/run.py
+python3 benchmark.py</code></pre>
+  </section>
+
+  <section class="lab-section">
+    <h2>How scoring works</h2>
+    <p>Same automated rubric as Lab 2:</p>
+<pre><code>Total (100) = Answer (35) + Evidence (30) + Distractor rejection (20) + Contract (15)</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Points</th><th>Typical single agent (Lab 2)</th><th>Typical multi-agent (Lab 3)</th></tr></thead>
+        <tbody>
+          <tr><td>Answer correctness</td><td>35</td><td>~18</td><td>~33: splitting the question solves both hops</td></tr>
+          <tr><td>Evidence attribution</td><td>30</td><td>~12</td><td>~28: isolated readers pull out the exact sentences</td></tr>
+          <tr><td>Distractor rejection</td><td>20</td><td>~8</td><td>~19: the independent critic filters out distractors</td></tr>
+          <tr><td>Contract and integrity</td><td>15</td><td>~12</td><td>~15: a deterministic check enforces the schema</td></tr>
+          <tr><td><strong>Total</strong></td><td><strong>100</strong></td><td><strong>~45–55</strong></td><td><strong>90–100</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lab-section">
+    <h2>Setup and submission</h2>
+    <ol>
+      <li>Use the same fork as Lab 2.</li>
+      <li>Read <code>challenge3/CHALLENGE_GUIDE.md</code> and the contracts in <code>challenge3/README.md</code>.</li>
+      <li>Build <code>supervisor.py</code> and <code>workers.py</code>, testing each subagent on its own and then end to end on the practice batch.</li>
+      <li>Run the graded batch once for your final submission.</li>
+      <li>Push your work to GitHub.</li>
+    </ol>
+  </section>
+</main>
+
+<script>requireSession()</script>
+</body>
+</html>

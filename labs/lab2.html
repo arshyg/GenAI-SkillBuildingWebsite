@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI SkillBuilding: Lab 2 — Research Dossier: Single Agent</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/lab.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+  <script src="../js/nav.js" defer></script>
+  <link rel="stylesheet" href="../css/nav.css">
+</head>
+<body>
+
+<nav class="site-nav" data-page="labs"></nav>
+<div class="accent-bar"></div>
+
+<main class="lab-page">
+  <a class="crumb" href="../labs.html">← All labs</a>
+
+  <header class="lab-head">
+    <div class="lab-kicker">Week 2 · Lab 2</div>
+    <h1>Research Dossier: Single Agent</h1>
+    <p class="lab-lead">By the end of this lab you will have built a single-agent workflow that answers multi-hop research questions from a dossier of short documents, cites the exact sentences it used, and ignores documents designed to mislead it. In Lab 3 you will solve the exact same task again with a multi-agent system.</p>
+  </header>
+
+  <section class="lab-section">
+    <h2>The task</h2>
+    <p>Research labs spend a lot of time verifying claims across papers. Your agent automates that: given a research question and a dossier of documents, it finds the answer and points to the sentences that prove it.</p>
+    <ul>
+      <li><strong>The question</strong> is a 2-hop research question: for example, a bridge entity linking authors or datasets, or a comparison of methods across two papers.</li>
+      <li><strong>The dossier</strong> has 10 short documents. 2 are <strong>gold documents</strong> that contain the two reasoning hops. The other 8 are <strong>distractors</strong> with heavy word overlap, shared terminology and related authors, designed to confuse LLMs.</li>
+      <li><strong>Your answer</strong> is an exact string answer plus sentence-level citations, each one a pair <code>[document_title, sentence_index]</code>.</li>
+    </ul>
+    <p>The questions are adapted from the HotpotQA distractor benchmark (Yang et al., EMNLP 2018), reframed around academic literature verification. Each document is 3 concise sentences (about 60–80 words), so a whole dossier is under 900 tokens.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>Background from Prelab 2</h2>
+    <ul>
+      <li><strong>The runtime:</strong> the LLM is stateless, and Python is the host runtime that loops, checks and retries (Prelab 2: "Stateless LLMs" and "Anatomy of an agent").</li>
+      <li><strong>The data:</strong> attention dilution and "Lost in the Middle" ("Context overload") are why a single prompt over all 10 documents tends to grab distractors.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>What you need to build</h2>
+    <p>Build your agent in <code>challenge2/agent.py</code>, which is scaffolded with typed functions, docstrings and <code>TODO</code> markers. Work through three milestones:</p>
+    <div class="tiers">
+      <div class="tier">
+        <h3>Milestone 1: One structured prompt</h3>
+        <p>A single prompt over the whole dossier that returns a structured Pydantic schema: the answer and its citations (Prelab 2: "Structured outputs").</p>
+      </div>
+      <div class="tier">
+        <h3>Milestone 2: A self-verification loop</h3>
+        <p>Have the agent check its own answer, with a bounded number of retries. Watch for confirmation bias: an agent checking its own work tends to agree with itself ("Loops &amp; self-critique").</p>
+      </div>
+      <div class="tier">
+        <h3>Milestone 3: Deterministic checks and pacing</h3>
+        <p>Validate in plain Python that every quoted sentence really exists in the document it cites, and pace calls about 4 seconds apart to stay within the free-tier rate limit ("Deterministic guardrails" and "Verified loop assembly").</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-section">
+    <h2>The starter repo</h2>
+    <p>Fork the starter repo. The parts you'll use for this lab:</p>
+<pre><code>benchmark.py                 # 100-point grading harness
+data/
+├── practice_batch.json      # 5 practice questions with gold facts
+└── graded_batch.json        # 10 evaluation questions
+utils/
+└── gemini_client.py         # Gemini REST client that keeps to 15 requests/minute
+challenge2/
+├── CHALLENGE_GUIDE.md       # full guide for this lab
+├── README.md                # quick reference and milestones
+├── agent.py                 # your agent (starter file with TODOs)
+└── run.py                   # runs your agent and writes predictions_c2.json</code></pre>
+  </section>
+
+  <section class="lab-section">
+    <h2>Testing your work</h2>
+    <p>Run your agent, then score it:</p>
+<pre><code>python3 challenge2/run.py
+python3 benchmark.py</code></pre>
+
+    <h3>Gemini free tier</h3>
+    <p>Everything is sized for <code>gemini-1.5-flash</code> or <code>gemini-2.0-flash</code> on the free tier: <strong>15 requests per minute</strong> and <strong>1,500 requests per day</strong>. Use Flash: Gemini Pro allows only 2 requests per minute and 50 per day.</p>
+
+    <h3>Practice batch vs. graded batch</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th></th><th>Practice batch</th><th>Graded batch</th></tr></thead>
+        <tbody>
+          <tr><td>Size</td><td>5 questions (50 documents)</td><td>10 questions (100 documents)</td></tr>
+          <tr><td>Question types</td><td>2 bridge, 2 comparison, 1 adversarial trap</td><td>4 bridge, 3 comparison, 3 adversarial traps</td></tr>
+          <tr><td>Calls per run</td><td>5–7 (about 30 seconds)</td><td>10–12 (about 50 seconds)</td></tr>
+          <tr><td>Daily quota used</td><td>about 1%</td><td>about 2%</td></tr>
+          <tr><td>How often</td><td>As often as you like: 25+ runs a day stay under the limits</td><td>Once, for your final submission</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="lab-section">
+    <h2>How scoring works</h2>
+    <p>Scoring is automated and deterministic.</p>
+<pre><code>Total (100) = Answer (35) + Evidence (30) + Distractor rejection (20) + Contract (15)</code></pre>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Points</th><th>How it's calculated</th><th>Typical single agent</th></tr></thead>
+        <tbody>
+          <tr><td>Answer correctness</td><td>35</td><td>Exact match × 10 + token F1 × 25</td><td>~18: solves the simple hop, misses the bridge</td></tr>
+          <tr><td>Evidence attribution</td><td>30</td><td>Sentence-level F1 × 30 (precision and recall on the supporting sentences)</td><td>~12: too much context, so citations get dropped</td></tr>
+          <tr><td>Distractor rejection</td><td>20</td><td>(1 − rate of citing distractors) × 20</td><td>~8: falls for word-overlap traps</td></tr>
+          <tr><td>Contract and integrity</td><td>15</td><td>Valid schema (10) + quotes that exist word for word in the text (5)</td><td>~12: drops fields in long outputs</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout note"><strong>Expect about 45–55 out of 100.</strong> That ceiling is normal: one agent reading all 10 documents runs into context overload and confirmation bias however well you prompt it. Lab 3 breaks through it with a multi-agent design.</div>
+  </section>
+
+  <section class="lab-section">
+    <h2>Setup and submission</h2>
+    <ol>
+      <li>Fork the starter repo.</li>
+      <li>Read <code>challenge2/CHALLENGE_GUIDE.md</code>.</li>
+      <li>Build <code>challenge2/agent.py</code> milestone by milestone, testing on the practice batch.</li>
+      <li>Run the graded batch once for your final submission.</li>
+      <li>Push your work to GitHub.</li>
+    </ol>
+  </section>
+</main>
+
+<script>requireSession()</script>
+</body>
+</html>
