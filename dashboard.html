@@ -37,7 +37,6 @@
       await new Promise(r => setTimeout(r, 500))
     }
     if (profile) {
-      if (profile.role === 'instructor') { window.location.href = 'instructor.html'; return }
       const first = profile.full_name?.split(' ')[0]
       if (first) document.getElementById('greeting').textContent = `Hi ${first} 👋`
     }

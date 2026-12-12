@@ -37,7 +37,7 @@ dashboard.html        student home: every week's prelab, quiz and lab
 prelabs.html          all prelabs and quizzes, with the student's progress
 labs.html             lab instructions for each week
 leaderboard.html      team leaderboard
-instructor.html       instructor view of all students
+instructor.html       Grades tab (instructors only): every student's progress
 student-detail.html   instructor view of one student
 prelabs/              one page per prelab
 quizzes/              one page per quiz
@@ -49,7 +49,7 @@ css/prelab-kit.css    component styles for prelabs built on js/prelab-kit.js
 css/quiz.css          styles for every quiz page
 js/client.js          Supabase client, esc(), requireSession(), requireInstructor() and logout()
 js/course.js          COURSE: every week's prelab, quiz and lab, and the cards built from it
-js/nav.js             the top nav bar on student pages (Dashboard, Prelabs, Labs, Leaderboard, Log out)
+js/nav.js             the top nav bar on every page outside prelabs and quizzes; instructors also get Grades
 js/prelab.js          shared prelab logic: auth, progress saving, activity autosave
 js/prelab-kit.js      section gating for prelabs 2–9: quizzes, readings, activities and Next buttons from markup
 js/quiz.js            shared quiz logic: auth, grading, saving results

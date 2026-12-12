@@ -8,14 +8,6 @@
   
   <link rel="stylesheet" href="css/app.css">
   <style>
-
-    nav { background: white; border-bottom: 1px solid #e0e8f5; padding: 0 32px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
-    .nav-logo { font-size: 17px; font-weight: 600; }
-    .nav-badge { font-size: 11px; font-weight: 600; background: #1a55a8; color: white; padding: 2px 8px; border-radius: 20px; margin-left: 10px; vertical-align: middle; }
-    .nav-email { font-size: 13px; color: #888; }
-    button.logout { padding: 6px 14px; background: transparent; border: 1.5px solid #e0e0e0; border-radius: 8px; font-size: 13px; color: #666; cursor: pointer; transition: all 0.15s; }
-    button.logout:hover { border-color: #1a55a8; color: #1a55a8; }
-
     .container { max-width: 1100px; margin: 36px auto; padding: 0 24px; }
 
     .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
@@ -68,17 +60,11 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
   <script src="js/client.js"></script>
+  <script src="js/nav.js" defer></script>
 </head>
 <body>
 
-<nav>
-  <div class="nav-logo">GenAI <span>SkillBuilding</span><span class="nav-badge">Instructor</span></div>
-  <div class="nav-right">
-    <span class="nav-email" id="user-email"></span>
-    <a href="dashboard.html" style="padding:6px 14px;border:1.5px solid #e0e0e0;border-radius:8px;font-size:13px;color:#666;text-decoration:none;transition:all 0.15s;" onmouseover="this.style.borderColor='#1a55a8';this.style.color='#1a55a8'" onmouseout="this.style.borderColor='#e0e0e0';this.style.color='#666'">← Dashboard</a>
-    <button class="logout" onclick="logout()">Log out</button>
-  </div>
-</nav>
+<nav class="site-nav" data-page="grades"></nav>
 <div class="accent-bar"></div>
 
 <div class="container">
@@ -173,7 +159,6 @@
   async function init() {
     const session = await requireInstructor()
     if (!session) return
-    document.getElementById('user-email').textContent = session.user.email
 
     await loadAllData()
   }
