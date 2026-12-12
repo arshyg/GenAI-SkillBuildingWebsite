@@ -17,7 +17,7 @@ const COURSE = [
       desc: 'Zero-shot vs few-shot, chain of thought, agents, and writing your first agent skill.',
     },
     quiz: { id: 'prelab-1-quiz', href: 'quizzes/prelab1-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab1.html', title: 'Challenge #1: Ticketing', desc: 'Write an agent skill that triages EuroChef+ support tickets into Urgent and Routine.' },
+    lab: { href: 'labs/lab1.html', title: 'Challenge #1: Ticketing', desc: 'Write a skill that sorts support tickets into Urgent and Routine.' },
   },
   {
     week: 2,
@@ -50,7 +50,7 @@ const COURSE = [
       desc: 'Eval suites, pass@k, LLM-as-a-judge, GEPA, observability, and tracing.',
     },
     quiz: { id: 'prelab-4-quiz', href: 'quizzes/prelab4-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab4.html', title: 'Challenge #2: The Broken Skill', desc: 'Build an evaluation suite for a broken Concierge skill, then repair it with an optimization loop.' },
+    lab: { href: 'labs/lab4.html', title: 'Challenge #2: The Broken Skill', desc: 'Build an eval suite for a broken skill, then repair it.' },
   },
   {
     week: 5,
@@ -61,7 +61,7 @@ const COURSE = [
       desc: 'Plugging in MCP servers and skills, grounding answers with RAG, and remembering users.',
     },
     quiz: { id: 'prelab-5-quiz', href: 'quizzes/prelab5-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab5.html', title: 'Orca Lite', desc: 'Expose two tools through an MCP server and write a skill that answers only from archive evidence.' },
+    lab: { href: 'labs/lab5.html', title: 'Orca Lite', desc: 'Wire two tools into an MCP server and answer only from evidence.' },
   },
   {
     week: 7,
@@ -126,6 +126,7 @@ function quizCard(week) {
       <div class="quiz-meta" data-role="meta">${q.questions} questions · Based on readings</div>
       <div class="quiz-score" data-role="score" style="display:none"></div>
       <div class="quiz-score-label" data-role="score-label"></div>
+      <div class="card-action" data-role="action">Start quiz →</div>
     </a>`
 }
 
@@ -143,7 +144,7 @@ function labCard(week) {
       <div class="lab-tag">🧪 Lab ${week.week}</div>
       <div class="lab-title">${esc(lab.title)}</div>
       ${lab.desc ? `<div class="lab-desc">${esc(lab.desc)}</div>` : ''}
-      <div class="lab-open">Open instructions →</div>
+      <div class="card-action">Open instructions →</div>
     </a>`
 }
 
@@ -219,6 +220,7 @@ function showQuizScores(rows) {
     score.textContent = `${result.score}/${result.total}`
     score.style.display = 'block'
     card.querySelector('[data-role="score-label"]').textContent = `${pct}% · Submitted`
+    card.querySelector('[data-role="action"]').textContent = 'Review answers →'
     card.classList.add('submitted')
   })
 }

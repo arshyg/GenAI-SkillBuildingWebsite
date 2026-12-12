@@ -6,13 +6,16 @@
 .week-block { margin-bottom: 40px; }
 .week-label { font-size: 12px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e0e8f5; }
 
-.row { display: grid; gap: 14px; margin-bottom: 14px; align-items: start; }
-.row.cols-prelab-quiz-lab { grid-template-columns: 1fr 230px 230px; }
+/* Cards in a row share one height; each card's last line (progress or link) sits at the bottom. */
+.row { display: grid; gap: 14px; margin-bottom: 14px; align-items: stretch; }
+.prelab-card, .quiz-card, .lab-card { display: flex; flex-direction: column; }
+.progress-bar-bg, .card-action { margin-top: auto; }
+.row.cols-prelab-quiz-lab { grid-template-columns: 1fr 240px 240px; }
 .row.cols-prelab-quiz { grid-template-columns: 1fr 280px; }
 .row.cols-lab { grid-template-columns: 1fr; }
 
 /* Prelab card */
-.prelab-card { background: white; border-radius: 12px; padding: 22px 24px; border: 1.5px solid #e0e8f5; cursor: pointer; transition: all 0.15s; text-decoration: none; color: inherit; display: block; }
+.prelab-card { background: white; border-radius: 12px; padding: 22px 24px; border: 1.5px solid #e0e8f5; cursor: pointer; transition: all 0.15s; text-decoration: none; color: inherit; }
 .prelab-card:hover { border-color: #1a55a8; box-shadow: 0 4px 16px rgba(26,85,168,0.1); transform: translateY(-1px); }
 .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
 .prelab-number { font-size: 11px; font-weight: 600; color: #1a55a8; text-transform: uppercase; letter-spacing: 0.05em; }
@@ -27,24 +30,26 @@
 .progress-label { font-size: 12px; color: #888; margin-top: 5px; }
 
 /* Quiz card */
-.quiz-card { background: white; border-radius: 12px; padding: 18px 20px; border: 1.5px solid #e0e8f5; text-decoration: none; color: inherit; display: block; cursor: pointer; transition: all 0.15s; }
+.quiz-card { background: white; border-radius: 12px; padding: 22px 20px; border: 1.5px solid #e0e8f5; text-decoration: none; color: inherit; cursor: pointer; transition: all 0.15s; }
 .quiz-card:hover { border-color: #f5c100; box-shadow: 0 4px 16px rgba(245,193,0,0.12); transform: translateY(-1px); }
 .quiz-card.submitted { border-color: #a5d6a7; }
 .quiz-tag { font-size: 11px; font-weight: 600; color: #b8860b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
 .quiz-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
 .quiz-meta { font-size: 12px; color: #888; }
 .quiz-score { font-size: 20px; font-weight: 700; color: #1a55a8; margin-top: 8px; }
-.quiz-score-label { font-size: 11px; color: #888; }
+.quiz-score-label { font-size: 11px; color: #888; margin-bottom: 14px; }
+.card-action { font-size: 12px; font-weight: 600; padding-top: 4px; }
+.quiz-card .card-action { color: #b8860b; }
+.lab-card .card-action { color: #2e7d32; }
 
 /* Lab card */
-.lab-card { background: white; border-radius: 12px; padding: 18px 20px; border: 1.5px solid #e0e8f5; text-decoration: none; color: inherit; display: block; transition: all 0.15s; }
+.lab-card { background: white; border-radius: 12px; padding: 22px 20px; border: 1.5px solid #e0e8f5; text-decoration: none; color: inherit; transition: all 0.15s; }
 a.lab-card:hover { border-color: #2e7d32; box-shadow: 0 4px 16px rgba(46,125,50,0.12); transform: translateY(-1px); }
 .lab-card.soon { background: #f7f9fc; border-style: dashed; }
 .lab-tag { font-size: 11px; font-weight: 600; color: #2e7d32; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
 .lab-title { font-size: 14px; font-weight: 600; }
 .lab-card.soon .lab-title { font-weight: 500; color: #999; }
-.lab-desc { font-size: 13px; color: #666; line-height: 1.5; margin-top: 4px; }
-.lab-open { font-size: 12px; font-weight: 600; color: #2e7d32; margin-top: 10px; }
+.lab-desc { font-size: 13px; color: #666; line-height: 1.5; margin: 4px 0 14px; }
 
 @media (max-width: 760px) {
   .container { margin: 24px auto; padding: 0 16px; }
