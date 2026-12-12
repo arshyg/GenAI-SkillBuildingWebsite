@@ -17,7 +17,7 @@ const COURSE = [
       desc: 'Zero-shot vs few-shot, chain of thought, agents, and writing your first agent skill.',
     },
     quiz: { id: 'prelab-1-quiz', href: 'quizzes/prelab1-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab1.html', title: 'Challenge #1: Ticketing', desc: 'Write a skill that sorts support tickets into Urgent and Routine.' },
+    lab: { href: 'labs/lab1.html', title: 'Ticketing', desc: 'Write a skill that sorts support tickets into Urgent and Routine.' },
   },
   {
     week: 2,
@@ -50,7 +50,7 @@ const COURSE = [
       desc: 'Eval suites, pass@k, LLM-as-a-judge, GEPA, observability, and tracing.',
     },
     quiz: { id: 'prelab-4-quiz', href: 'quizzes/prelab4-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab4.html', title: 'Challenge #2: The Broken Skill', desc: 'Build an eval suite for a broken skill, then repair it.' },
+    lab: { href: 'labs/lab4.html', title: 'The Broken Skill', desc: 'Build an eval suite for a broken skill, then repair it.' },
   },
   {
     week: 5,
