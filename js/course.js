@@ -39,7 +39,7 @@ const COURSE = [
       desc: 'Supervisors and subagents, context isolation, typed handoffs, and when not to go multi-agent.',
     },
     quiz: { id: 'prelab-3-quiz', href: 'quizzes/prelab3-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab3.html', title: 'Challenge #2: The Broken Skill', desc: 'Build an evaluation suite for a broken Concierge skill, then repair it with an optimization loop.' },
+    lab: null,
   },
   {
     week: 4,
@@ -50,7 +50,7 @@ const COURSE = [
       desc: 'Eval suites, pass@k, LLM-as-a-judge, GEPA, observability, and tracing.',
     },
     quiz: { id: 'prelab-4-quiz', href: 'quizzes/prelab4-quiz.html', questions: 10 },
-    lab: { href: 'labs/lab4.html', title: 'Orca Lite', desc: 'Expose two tools through an MCP server and write a skill that answers only from archive evidence.' },
+    lab: { href: 'labs/lab4.html', title: 'Challenge #2: The Broken Skill', desc: 'Build an evaluation suite for a broken Concierge skill, then repair it with an optimization loop.' },
   },
   {
     week: 5,
@@ -61,7 +61,7 @@ const COURSE = [
       desc: 'Plugging in MCP servers and skills, grounding answers with RAG, and remembering users.',
     },
     quiz: { id: 'prelab-5-quiz', href: 'quizzes/prelab5-quiz.html', questions: 10 },
-    lab: null,
+    lab: { href: 'labs/lab5.html', title: 'Orca Lite', desc: 'Expose two tools through an MCP server and write a skill that answers only from archive evidence.' },
   },
   {
     week: 7,

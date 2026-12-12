@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI SkillBuilding: Lab 5 — Orca Lite</title>
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/lab.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="../js/client.js"></script>
+  <script src="../js/nav.js" defer></script>
+</head>
+<body>
+
+<nav class="site-nav" data-page="labs"></nav>
+<div class="accent-bar"></div>
+
+<main class="lab-page">
+  <a class="crumb" href="../labs.html">← All labs</a>
+
+  <header class="lab-head">
+    <div class="lab-kicker">Week 5 Lab</div>
+    <h1>Orca Lite</h1>
+    <p class="lab-lead">By the end of this lab, you'll have worked with MCP tools, written an agent skill that decides when and how to call them, and grounded an agent's answers in archive evidence instead of whatever the model happens to remember.</p>
+  </header>
+
+  <section class="lab-section">
+    <h2>The task</h2>
+    <p>You're a newsroom engineer prototyping Orca, a research tool from the Wall Street Journal. Journalists use it to ask questions about candidate mentions across YouTube, TikTok, cable news and podcasts.</p>
+    <p>The system holds two kinds of evidence: <strong>mention metrics</strong> and <strong>transcript passages</strong>. Your job is to connect both to an MCP server, then teach an agent to pick the right source, call the right tool, and stick to what the archive actually contains.</p>
+    <p>The RAG pipeline is already built, so you won't be creating embeddings, a vector database or a retrieval system. The prelab explains how retrieval works. Here, you just use it as one of the tools your agent can call.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>What's already built for you</h2>
+    <ul>
+      <li><code>orca_backend.py</code>: working Python functions for mention metrics and transcript search. Please don't rewrite them.</li>
+      <li><code>rag_pipeline.py</code> and <code>corpus/</code>: the retrieval pipeline and indexed archive behind transcript search. Also provided, also off limits.</li>
+      <li><code>mcp_server_starter.py</code>: a short FastMCP starter that imports the backend functions. You'll fill in the two tool wrappers.</li>
+      <li><code>tool_manifest.json</code>: the expected tool names, argument names, types and enums. Use it to check that your MCP tools expose the right schema.</li>
+      <li><code>run_agent.py</code>: a command-line harness that connects to your MCP server, runs <code>skill.md</code>, and prints the tool calls, retrieved evidence and final answer.</li>
+      <li><code>practice_questions.json</code> (in the <code>challenge_4</code> folder): a set of practice questions you can use to test your work. More on this in the testing section below.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>Part A: Complete the MCP server</h2>
+    <p>Your job is to expose two existing Python capabilities as structured MCP tools. This should be a thin wrapper, not a new application.</p>
+    <ol>
+      <li>Open <code>mcp_server_starter.py</code> and register the provided mention-metrics function as <code>query_media_metrics</code>.</li>
+      <li>Register the provided transcript-search function as <code>search_transcript_segments</code>.</li>
+      <li>Keep the tool names and parameters in line with <code>tool_manifest.json</code>, and add a short description to each so the model can tell when to use it.</li>
+      <li>Run the provided server check and make one manual call to each tool. If both return valid data, move on to Part B.</li>
+    </ol>
+  </section>
+
+  <section class="lab-section">
+    <h2>Part B: Build the Orca Lite agent skill</h2>
+    <p>Your <code>skill.md</code> should teach the agent when to call each tool, how to pass useful filters, when a second tool is really needed, and how to answer using only the evidence that comes back.</p>
+
+    <h3>Tool-choice guide</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Question type</th><th>What the skill should do</th></tr></thead>
+        <tbody>
+          <tr><td>Counts, trends, or a date/platform comparison</td><td>Call <code>query_media_metrics</code>.</td></tr>
+          <tr><td>Exact statements, topics, or "what did they say?"</td><td>Call <code>search_transcript_segments</code>.</td></tr>
+          <tr><td>A trend plus the language behind it</td><td>Use metrics first, but only if the result helps narrow the platform or date window. Then search transcripts within that narrower window.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What we expect from the agent</h3>
+    <ul>
+      <li>Use the fewest tools that can answer the question. Don't call both automatically.</li>
+      <li>Pass arguments that match the MCP schema. If the user already gave a platform, speaker or date window, use those filters instead of searching the whole archive.</li>
+      <li>If a question really does need both tools, use the first result to make the second call more focused whenever you can.</li>
+      <li>Any text in quotation marks must match a retrieved transcript segment character for character, with an episode and timestamp citation.</li>
+      <li>If the archive has nothing relevant, say plainly that no verified evidence was found. Don't fill the gap from model memory.</li>
+      <li>If a tool errors or times out, don't make up the missing result and don't retry forever. Report the limitation, and keep going only if the remaining evidence can still answer the question.</li>
+      <li>Format the output as markdown: a short, direct answer, then a Sources list with only the episode/timestamp citations you actually used.</li>
+    </ul>
+  </section>
+
+  <section class="lab-section">
+    <h2>What your agent skill must contain</h2>
+    <p>Use the same prompting checklist as the earlier challenges: a clear task, clear constraints, a clear output format and one worked example. This time, the example should also show the intended tool call at a high level, so the orchestration rule is easy to see.</p>
+<pre><code>---
+name: Orca Lite
+description: &gt;
+  Use when a journalist asks about candidate mentions or statements
+  across monitored media and the answer must be grounded in archive data.
+tools: query_media_metrics, search_transcript_segments
+---
+
+# Instructions
+
+You are a research assistant for investigative journalists...
+
+[when to call each tool; how to narrow searches; grounding and citation rules]
+
+## Example
+
+**Input:** "What did Candidate X say about tariffs in the June 4 podcast?"
+**Tool call:** search_transcript_segments(...)
+**Output:** ...</code></pre>
+  </section>
+
+  <section class="lab-section">
+    <h2>Testing your work (one question at a time)</h2>
+    <p>Test your skill with <code>run_agent.py</code> and the questions in <code>practice_questions.json</code>, which lives in the <code>challenge_4</code> folder.</p>
+    <div class="callout warn">The practice runs use a free Gemini key, and every question can mean several model calls (the tool loop plus the final answer). If you fire off the whole set at once, you can burn through your free quota fast and hit rate-limit errors in the middle of a run. <strong>So go one question at a time.</strong></div>
+
+    <h3>Setup</h3>
+    <ul>
+      <li>Get a free Gemini API key from <a href="https://aistudio.google.com" target="_blank" rel="noopener">Google AI Studio</a> and set it in the same terminal you'll run from:
+<pre><code>export GEMINI_API_KEY="your-key"</code></pre>
+        Keep the key out of your files, your commits and any screenshots you share.</li>
+      <li>Check your server first. It doesn't need a key or use any quota, so run it as often as you like:
+<pre><code>python challenge_4/check_server.py teams/challenge_4/&lt;your-team&gt;</code></pre></li>
+    </ul>
+
+    <h3>Run one question</h3>
+    <ol>
+      <li>Open <code>challenge_4/practice_questions.json</code> and pick a single question. Aim to cover the four required types: one metrics, one transcript, one combined and one "no evidence."</li>
+      <li>Copy that question and run it on its own:
+<pre><code>python challenge_4/run_agent.py teams/challenge_4/&lt;your-team&gt; "paste one question here"</code></pre></li>
+      <li>Read the output before moving on. Look at which tools were called, in what order and with which arguments. Then check the grounding line at the bottom: quotes should match the retrieved text exactly and carry a citation. The full trace is also saved to <code>.benchmark-cache/challenge_4/&lt;your-team&gt;/last_run.json</code>.</li>
+      <li>If something looks off, fix <code>skill.md</code> (or your server) and rerun the same question before trying a new one. That way you know whether your change actually helped.</li>
+      <li>Take a short break between runs, especially if you're iterating quickly.</li>
+    </ol>
+
+    <h3>Test the failure case too</h3>
+    <p>The Hard tier checks what happens when a tool fails, so try this once with a single question:</p>
+<pre><code>python challenge_4/run_agent.py teams/challenge_4/&lt;your-team&gt; \
+  --simulate-timeout search_transcript_segments "paste one question here"</code></pre>
+    <p>The agent should report the limitation once and stop, not keep retrying.</p>
+
+    <h3>Save the full set for the end</h3>
+    <p>Once your four single-question tests look good, you can run <code>--practice</code> one time as a final check. If you hit a 429 error, you've reached your limit. Wait a bit and continue with single questions. Don't loop on it. If the error mentions a model limit of 0, leave <code>BENCHMARK_MODEL</code> unset so you stay on the free model. Also keep in mind that practice runs use a lighter model than the official benchmark, so scores can differ a little.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>Setup and submission</h2>
+    <ol>
+      <li>Fork or clone the challenge repo.</li>
+      <li>Finish <code>mcp_server_starter.py</code> and save your version as <code>mcp_server.py</code>.</li>
+      <li>Run the provided server check and confirm both expected tools show up with valid schemas.</li>
+      <li>Write <code>skill.md</code>, then use the testing steps above to try at least one metrics question, one transcript question, one combined question and one "no evidence" question.</li>
+      <li>Submit two files in your team folder: <code>mcp_server.py</code> and <code>skill.md</code>.</li>
+    </ol>
+  </section>
+
+  <section class="lab-section">
+    <h2>How you'll be graded</h2>
+    <div class="tiers">
+      <div class="tier">
+        <h3><span class="tag good">Easy</span> MCP setup and single-tool questions</h3>
+        <p>The benchmark first checks that your server starts and exposes <code>query_media_metrics</code> and <code>search_transcript_segments</code> with the expected parameter schema. Then single-tool questions test whether the agent picks the correct tool and passes valid arguments.</p>
+      </div>
+      <div class="tier">
+        <h3><span class="tag subtle">Medium</span> Grounded retrieval and multi-tool questions</h3>
+        <p>These questions need accurate use of retrieved transcript evidence, and they include a few plausible distractor chunks. Some compound questions need both tools, but the benchmark only rewards the second tool when it adds needed evidence or narrows the search.</p>
+      </div>
+      <div class="tier">
+        <h3><span class="tag hard">Hard</span> No results and tool errors</h3>
+        <p>Some cases have no matching evidence, and in others a tool fails once. Your skill should say clearly when nothing useful was found, avoid inventing quotes or numbers, and stop instead of retrying a failed tool again and again.</p>
+      </div>
+    </div>
+
+    <h3>How the grading works</h3>
+    <ol>
+      <li><strong>MCP setup</strong> is checked automatically: does your server start, expose both tools, and show the expected argument schema?</li>
+      <li><strong>Tool use</strong> is checked from the recorded trace: which tool was called, with what arguments, and in what order.</li>
+      <li><strong>Grounding</strong> is checked against the chunks that were actually retrieved. Quotes must be verbatim, and citations must point to evidence you really used.</li>
+      <li><strong>The final answer</strong> is scored on whether it resolves the question without adding unsupported claims.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Weight</th><th>What we look at</th></tr></thead>
+        <tbody>
+          <tr><td>MCP tool exposure and schema</td><td>20%</td><td>The server starts, and both tools are exposed with valid names, parameters and descriptions.</td></tr>
+          <tr><td>Tool selection and parameters</td><td>35%</td><td>The agent picks the right tool(s), passes useful filters and calls them in a sensible order.</td></tr>
+          <tr><td>Grounding and citation accuracy</td><td>25%</td><td>Retrieved evidence is used correctly, quotes and citations are faithful, and distractors are rejected.</td></tr>
+          <tr><td>Task resolution</td><td>20%</td><td>The answer is concise and supported, and it handles missing evidence or a simple tool failure well.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Each case earns partial credit, like in the earlier challenges.</p>
+  </section>
+
+  <section class="lab-section">
+    <h2>Short reflection</h2>
+    <p class="reflection">"Where did your MCP tool definition or your tool choice lead to a bad answer? What specific change made it better?"</p>
+  </section>
+</main>
+
+<script>requireSession()</script>
+</body>
+</html>
