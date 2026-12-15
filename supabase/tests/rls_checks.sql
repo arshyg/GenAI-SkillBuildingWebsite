@@ -58,6 +58,7 @@ insert into checks (who, label, stmt, expected) values
   ('anon', 'Signed out: read profiles (names, emails)',  'select * from profiles', 'blocked'),
   ('anon', 'Signed out: read quiz results',               'select * from quiz_results', 'blocked'),
   ('anon', 'Signed out: read the leaderboard',            'select * from leaderboard', 'blocked'),
+  ('anon', 'Signed out: read the challenge list',         'select * from challenges', 'blocked'),
   -- Student A trying things they should not do
   ('A', 'Student: read every profile',                    'select * from profiles', 'rows:1'),
   ('A', 'Student: read other students'' quiz results',    'select * from quiz_results where user_id <> ''00000000-0000-0000-0000-00000000000a''', 'rows:0'),
@@ -80,6 +81,9 @@ insert into checks (who, label, stmt, expected) values
   ('A', 'Site: student submits a new quiz',               'insert into quiz_results (user_id, quiz_id, score, total, answers) values (''00000000-0000-0000-0000-00000000000a'', ''prelab-2-quiz'', 7, 10, ''[]'')', 'rows:1'),
   ('A', 'Site: student reads own quiz results',           'select * from quiz_results where user_id = ''00000000-0000-0000-0000-00000000000a''', 'rows:1'),
   ('A', 'Site: student reads the leaderboard',            'select * from leaderboard', 'rows:2'),
+  ('A', 'Site: student reads the challenge list',         'select * from challenges', 'rows:6'),
+  ('A', 'Student: rename a challenge',                    'update challenges set title = ''x''', 'blocked'),
+  ('A', 'Student: add a leaderboard row',                 'insert into leaderboard (challenge, team_name, score, raw_total, raw_possible, updated_on) values (''challenge_2'', ''Team 1'', 1, 1, 1, current_date)', 'blocked'),
   -- Instructor
   ('C', 'Site: instructor reads every profile',           'select * from profiles', 'rows:3'),
   ('C', 'Site: instructor reads all progress',            'select * from progress', 'rows:2'),
